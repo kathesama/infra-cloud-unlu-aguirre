@@ -1,13 +1,13 @@
 # DEI-6 planning status
 
-Phase: approved local execution. DEI-71 local inventory review complete. Next member: DEI-68 platform and cost preparation. Provider mutation approval is pending.
+Phase: approved local execution. DEI-71 local inventory review complete. Active member: DEI-68, waiting for authenticated provider preview and subsequent authorization.
 
 ## Train snapshot
 
 | Order | Member | Jira observed | AC evidence | Next gate |
 |---|---|---|---|---|
 | 1 | [DEI-71](../DEI-71/SPEC.md) | To Do | 3 ACs covered by local inventory and custody review | Consolidated train QA and CR |
-| 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | 4 ACs, Not Covered | Approved local preparation, then provider scope and cost gate |
+| 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | AC-01 Partial, AC-02 to AC-04 Not Covered | Read-only GCP identity, exact Terraform plan, then scope and cost approval |
 | 3 | [DEI-65](../DEI-65/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
 | 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
 | 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
@@ -42,3 +42,11 @@ GitHub confirmed public visibility. The explicit `ci.yml` dispatch returned HTTP
 ## DEI-71 local handoff
 
 Inventory and publication/custody review: [DEI-71 RAG port inventory](../../../architecture/cdke-port-inventory.md). DEI-62 and DEI-63 were rechecked Done. DEI-36 remains Done. DEI-71 and DEI-68 remain To Do in Jira. No execution lifecycle profile was configured locally and the PLAN leaves tracker writes separately scoped.
+
+## DEI-68 local preflight
+
+[Candidate scope and estimate](../../../operations/cdke-cloud-runbook.md) proposes an isolated 24-hour GKE run at approximately USD 15.06 before credits, with a proposed USD 25 operational envelope. This estimate uses bounded sizes and allowances. Actual project, quota, workload sizing and billing are gated by the authenticated preview.
+
+Terraform 1.16.5 in a temporary Docker context passed the formatting check. In a separate transient directory, the signed HashiCorp Google provider 6.40.0 initialized with the backend disabled and the configuration validated. A mock provider plan passed five scope assertions. A temporary change disabling private nodes failed the expected assertion. These checks cover design and syntax. Authenticated infrastructure and runtime evidence remain pending.
+
+The GitHub repository has GCP OIDC deployment variable names configured. No application default credential is configured in the checked Windows or Ubuntu locations. The required live Terraform preview cannot run with the checked local identity. Provider authorization and Jira write scope remain pending.

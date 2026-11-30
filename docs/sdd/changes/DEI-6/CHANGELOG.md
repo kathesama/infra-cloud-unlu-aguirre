@@ -26,3 +26,16 @@
 - DEI-71 AC-01 and AC-02. Verified 252 extraction references against the archived Git tree. Wrote a map for 82 cloud candidates with owner, destination and publication review flags. The local Python/Git inventory check exited zero and source bodies stayed in CDKE.
 - DEI-71 AC-03. Validated the three non-final sealed input digests, counted 24 development records and used the manifest and Git blob identity for the final set. Recorded a hash-only check and restricted custody for DEI-9. The final payload remained unopened.
 - Jira read-back observed DEI-56, DEI-62, DEI-63 and DEI-36 Done, with DEI-71 and DEI-68 To Do. The approved PLAN delegates local implementation and delivery, with tracker writes and provider actions separate.
+
+
+## 2026-11-30T23:33:11Z | Prepare and verify DEI-68 local provider candidate
+
+- Prepared a dedicated Terraform root for the zonal private-node cluster, controlled outbound NAT, separate IAM, artifact registry and private versioned bucket. Preserved the existing classroom state and modules.
+- DEI-68 AC-01 is Partial. Attached the cost assumptions, a 24-hour operating window and proposed USD 25 envelope. The authenticated project preview and approval are outstanding.
+- Planning verification used Terraform 1.16.5 and the HashiCorp-signed Google 6.40.0 provider. Observed zero exit from terraform fmt -check, init without backend and validate, plus one passing simulated provider plan with five scope assertions. A negative private-node control failed the expected assertion in the scratch copy.
+- DEI-68 AC-02 to AC-04 remain Not Covered. Local credential discovery found no ADC; no provider calls or apply ran. Jira observed To Do and was left under its separate authority.
+- Candidate SHA-256:
+  - d1ee22caf2760aaa24cc94fc1caa51383a53018d134b34324dd557beab13b2b5  terraform/envs/cdke-dev/main.tf
+  - 9dee8de96abcfdf25cee37647904fe8d6e209a90181138bd1b255bab57c6a262  terraform/envs/cdke-dev/variables.tf
+  - a3877fc3b7ce77af345990f69527848a19b302acdd0dd547ba8d01bad6e99faf  terraform/envs/cdke-dev/outputs.tf
+  - 8e995eaa888b82f50f3c97a60d0e3653da4c70d45ea0edc35ce0790b490cab42  docs/operations/cdke-cloud-runbook.md

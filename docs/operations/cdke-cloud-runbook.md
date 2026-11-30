@@ -1,0 +1,59 @@
+# CDKE cloud operations preflight
+
+DEI-68 candidate. The GKE and provider actions in this document are pending an authenticated preview and explicit resource and cost authorization. This preflight covers an isolated UNLu deployment of the application. The RTX 5090 stays behind the on-premise gateway.
+
+## Proposed platform and ownership
+
+Use the repository-configured GCP project as a candidate. Confirm project ID, numeric ID, billing link, zone availability, quota and project owner with authorized read-only credentials. Use a dedicated Terraform root at `terraform/envs/cdke-dev/` and a distinct `cdke/dev` state prefix in an existing approved state bucket. Keep project CIDRs, backend configuration and credential inputs outside the Git tree. The dedicated root uses its own pinned Google provider to support DNS-only control-plane access, without changing the classroom roots or modules.
+
+The proposal uses `us-central1-a` in `us-central1`, with a single zonal Standard GKE cluster and a fixed pool of two on-demand E2 standard nodes (4 vCPU and 16 GiB each). Cloud NAT provides outbound egress for private nodes through one reserved address. The Kubernetes control plane uses a DNS endpoint with IAM authentication. PostgreSQL, E5, Prometheus, Loki and the API are internal services. Use an authorized GKE pod or controlled port-forward for the first integration checks. No public GPU host binding or inbound port belongs to this plan.
+
+Allowed application network use consists of DNS and HTTPS to the approved Datos Argentina CKAN host, the authenticated Cloudflare gateway hostname, and Google Cloud API endpoints. E5 artifacts and image pulls use authorized endpoints or the regional registry. Review actual workload egress policy before deploy. NAT performs outbound translation. Workload authorization remains enforced by IAM, Access and the gateway credential scopes.
+
+The following workload requests are starting estimates for the three-replica ceiling. Check allocatable capacity after system pods and account for app pods during rollout, one E5 warmup and one indexing or load Job. Size or stagger jobs before enabling the live matrix.
+
+| Component | CPU request | RAM request |
+|---|---:|---:|
+| FastAPI, three replicas | 3 x 250m | 3 x 512 MiB |
+| E5, one CPU Deployment | 1000m | 2 GiB |
+| PostgreSQL | 500m | 2 GiB |
+| Prometheus, Alloy, Loki and Grafana combined | 1500m | 5 GiB |
+| Available job allowance | 1000m | 2 GiB |
+
+DEI-66 measures actual E5 requirements and adjusts values within the approved envelope. The cluster is an academic validation environment. Observe scheduler placement and admission before a load or evaluation run.
+
+## Workload and deploy trust
+
+The candidate declares distinct Kubernetes service account principals for API inference, Prometheus monitoring, the evaluation writer and the evaluation reader. Secret Manager grants accessor per named secret container. Terraform declares containers and policies only. Secret values and versions are provisioned separately through an authorized operator, with raw values kept out of state, logs and workflow artifacts. The connector identity remains on its host. E5 uses a separate download identity if required.
+
+GKE principals based on namespace and service-account names can be shared by matching accounts in the same project workload pool. Confirm trusted cluster inventory and CDKE service-account uniqueness before apply. A conflicting or untrusted matching identity blocks this binding design. Verify the configured Google GitHub OIDC provider and deploy service account refer to the approved UNLu workflow, approved ref or environment, and proportionate resource roles. The candidate grants registry access only on the dedicated repository. Reuse the existing federated binding after verifying its trust scope. Resolve any broader binding through the project owner before work.
+
+The versioned evaluation bucket uses regional Standard storage, uniform IAM and public access prevention. The writer receives object creation. A distinct reader verifies results. Use a create-if-absent precondition for each immutable run object. Retain live sanitized evidence until report acceptance and review it at 30 days. Expire noncurrent generations after 30 days and account for any soft-delete retention. Archive configurations, sanitized evaluation results and metadata only. Sealed input remains under DEI-9 custody.
+
+## Proposed cost envelope
+
+Estimate in USD for one 24-hour deployment window, two CPU nodes and no reserved discounts or credits. The table uses list rates and explicit allowances. It is a planning estimate. Record regional price confirmation and credit availability with the authenticated preview.
+
+| Cost item and assumption | Estimate (USD) |
+|---|---:|
+| Zonal GKE control plane, 24 h × 0.10 | 2.40 |
+| Two e2-standard-4 nodes, 48 node-hours × 0.134023 | 6.43 |
+| 110 GiB balanced disk across boot/PVC/restore allowance, 0.10 per GiB-month, 24 h prorated | 0.36 |
+| One NAT address, up to two VMs, 24 h and 10 GiB processed | 0.64 |
+| Internet egress allowance, verify destination rate during preview | 2.50 |
+| Regional registry, up to 5 GiB for up to 30 days | 0.50 |
+| Cloud Storage, 1 GiB including retained versions, 1,000 Class A and 1,000 Class B requests, same-region reads | 0.03 |
+| Secret versions and access allowance, including one rotation window | 0.70 |
+| Logging, metrics and state/backup allowance | 1.50 |
+| Estimated total | 15.06 |
+
+Proposed approval envelope: **USD 25 maximum planned spend, 24 hours of live cluster runtime**, with explicit approval for extension. The estimate includes artifact retention and assumes no new Cloudflare subscription charges. Confirm the actual cloud billing and usage limits before apply. Monitor spend and stop expansion before reaching the agreed envelope. Google Cloud budgets are notifications. Use controlled teardown and resource review as the operational limit.
+
+Rate references: [GKE](https://cloud.google.com/kubernetes-engine/pricing), [E2](https://cloud.google.com/products/compute/pricing/general-purpose), [persistent disks](https://cloud.google.com/products/block-storage), [Cloud NAT](https://cloud.google.com/nat), [network transfer](https://cloud.google.com/vpc/network-pricing), [Cloud Storage](https://cloud.google.com/storage/pricing), [Artifact Registry](https://cloud.google.com/artifact-registry/pricing), [Secret Manager](https://cloud.google.com/secret-manager/pricing) and [observability](https://cloud.google.com/stackdriver/pricing).
+
+## Approval and rollback
+
+1. An authorized operator obtains read-only cloud identity and verifies the project, existing state bucket, GCP APIs, quota, GitHub OIDC trust and the dedicated resource names. Check CIDR non-overlap and baseline inventory before materializing provider inputs.
+2. Prepare the authenticated Terraform plan and record its identity, create/update/delete counts, estimated charges, exact project/zone, and teardown operator. Reject any course resource or unexpected provider change before asking for approval. Keep Terraform state, plan files and raw provider output outside the public repository.
+3. After authorization, apply only the reviewed plan. Verify private nodes, DNS endpoint handling, egress, positive and negative IAM, bucket versioning and the **synthetic** separately authorized Access rotation proof before exposing real inference. DEI-64 owns the application rollout and real GPU verification.
+4. At the end of the window, take the approved database backup and store the already sanitized report/evaluation references. Revoke temporary credentials, restore approved settings and tear down explicitly approved ephemeral dependencies after retention checks. The cluster has deletion protection. Disabling it and destroying ephemeral cloud resources requires the approved teardown scope. The bucket has force deletion disabled. Keep live artifacts and shared state or course resources under their documented retention policy. Confirm the resource inventory rather than assuming Terraform exit status proves cleanup.
