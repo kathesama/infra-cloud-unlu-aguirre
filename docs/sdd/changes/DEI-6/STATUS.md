@@ -1,0 +1,44 @@
+# DEI-6 planning status
+
+Phase: approved local execution. DEI-71 local inventory review complete. Next member: DEI-68 platform and cost preparation. Provider mutation approval is pending.
+
+## Train snapshot
+
+| Order | Member | Jira observed | AC evidence | Next gate |
+|---|---|---|---|---|
+| 1 | [DEI-71](../DEI-71/SPEC.md) | To Do | 3 ACs covered by local inventory and custody review | Consolidated train QA and CR |
+| 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | 4 ACs, Not Covered | Approved local preparation, then provider scope and cost gate |
+| 3 | [DEI-65](../DEI-65/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
+| 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
+| 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
+| 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
+| 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
+| 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
+| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
+| 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
+| 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
+| 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
+| 13 | [DEI-9](../DEI-9/SPEC.md) | To Do | 5 ACs, Not Covered | Plan approval and member admission |
+| 14 | [DEI-70](../DEI-70/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
+
+## Authority and prerequisites
+
+- Draft target is UNLu only. Preserve the existing `AGENTS.md` edit and course content. Keep the final set sealed.
+- Katherine approved the exact revised bundle in the task conversation. The branch and local execution are active under the delegated delivery scope. The provider cost and scope authorization gates billable or live changes. Jira transitions and human merge remain separate.
+- The current Windows PATH check did not find Helm, k3d, Terraform/OpenTofu or gcloud. WSL discovery was denied in the current sandbox. Verify the actual execution runner before GKE work. No member runtime evidence, candidate CI result or independent verdict exists for this draft. The observed course CI run is baseline evidence.
+- Jira returned no open-sprint membership for these issues at planning time. Check the applicable project profile before any active Jira admission. This draft made no issue, status, sprint or board changes.
+
+## Draft validation and approval identity
+
+- `alisd validate workspace --repo . --ticket DEI-6` and `alisd validate changelog --repo . --ticket DEI-6 --base d1a57abe85d3c16d4ef43d82c3a48adc9cfe6f85` reported clear.
+- `alisd validate spec-plan --repo . --ticket DEI-6` returned `CATALOG_UNAVAILABLE` (exit 2). This executable looks for a source-tree catalog at `content/rules/engineering/README.md`. UNLu's installed catalog lives under `.alisd/rules/engineering/`.
+- Revised plan structure checked against the current installed catalog. 14 SPECs, 47 qualified ACs, 21 pending runtime checks, 21 Jira subtasks, and 14 engineering packs. The existing `AGENTS.md` bytes and empty index were verified.
+- Approval bundle SHA-256: `5d1c0bcf3fe3e015ba30c8eb839662f6d6feceafb0c2dd33504079fb421e54ef`. Use the SHA-256 of the UTF-8 list of `<file SHA-256><two spaces><repository-relative POSIX path><LF>` lines for all 14 SPECs and the anchor PLAN in sorted path order.
+
+## Hosted CI baseline
+
+GitHub confirmed public visibility. The explicit `ci.yml` dispatch returned HTTP 422 because the default-branch workflow has no manual trigger. No runner was requested by that attempt. [The latest observed push run](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/45745797515) completed both test, both build and both OIDC publish jobs. The new manual trigger, candidate CI and real GKE deployment remain pending execution.
+
+## DEI-71 local handoff
+
+Inventory and publication/custody review: [DEI-71 RAG port inventory](../../../architecture/cdke-port-inventory.md). DEI-62 and DEI-63 were rechecked Done. DEI-36 remains Done. DEI-71 and DEI-68 remain To Do in Jira. No execution lifecycle profile was configured locally and the PLAN leaves tracker writes separately scoped.
