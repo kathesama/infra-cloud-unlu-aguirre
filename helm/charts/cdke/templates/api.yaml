@@ -1,6 +1,16 @@
 {{- if .Values.api.enabled }}
 {{- $api := .Values.api }}
 {{- $fixture := eq $api.gatewayURL "http://cdke-generation-stub:8080" }}
+{{- if not $fixture }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cdke-gateway-credential-loader
+data:
+  access_credentials.py: |
+{{ .Files.Get "files/access_credentials.py" | indent 4 }}
+---
+{{- end }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -36,6 +46,10 @@ spec:
       labels:
         app.kubernetes.io/name: cdke-api
         app.kubernetes.io/instance: {{ .Release.Name }}
+      {{- if not $fixture }}
+      annotations:
+        cdke.kathesama.ar/credential-loader: {{ .Files.Get "files/access_credentials.py" | sha256sum | quote }}
+      {{- end }}
     spec:
       serviceAccountName: cdke-api
       automountServiceAccountToken: false
@@ -59,6 +73,33 @@ spec:
           volumeMounts:
             - name: runtime-assets
               mountPath: /runtime
+        {{- if not $fixture }}
+        - name: gateway-credentials
+          image: {{ $api.image | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-IB", "/opt/gateway/access_credentials.py"]
+          env:
+            - name: CDKE_GCP_PROJECT
+              value: {{ required "api.gcpProjectId is required for workload identity" $api.gcpProjectId | quote }}
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: gateway-credential-loader
+              mountPath: /opt/gateway
+              readOnly: true
+            - name: generation
+              mountPath: /run/generation
+        {{- end }}
       containers:
         - name: api
           image: {{ required "api.image is required" $api.image | quote }}
@@ -138,7 +179,16 @@ spec:
               - key: {{ .Values.postgres.passwordKey | quote }}
                 path: password
         - name: generation
+          {{- if $fixture }}
           secret:
-            secretName: {{ required "api.gatewaySecret is required" $api.gatewaySecret | quote }}
+            secretName: {{ required "api.gatewaySecret is required for the fixture" $api.gatewaySecret | quote }}
             defaultMode: 0440
+          {{- else }}
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Ki
+        - name: gateway-credential-loader
+          configMap:
+            name: cdke-gateway-credential-loader
+          {{- end }}
 {{- end }}

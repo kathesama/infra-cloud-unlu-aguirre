@@ -46,6 +46,7 @@ api:
   assetsImage: ""
   gatewayURL: ""
   gatewaySecret: ""
+  gcpProjectId: ""
   replicas: 1
   maxInFlight: 8
   resources:

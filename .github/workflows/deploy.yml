@@ -205,7 +205,7 @@ jobs:
             --set-string "api.image=$registry/cdke-api@$CDKE_API_DIGEST" \
             --set-string "api.assetsImage=$registry/cdke-assets@$CDKE_ASSETS_DIGEST" \
             --set-string "api.gatewayURL=$CDKE_GATEWAY_URL" \
-            --set-string api.gatewaySecret=cdke-generation-access \
+            --set-string "api.gcpProjectId=$PROJECT_ID" \
             --atomic --timeout 8m > "$diagnostics" 2>&1
           kubectl -n cdke rollout status deployment/cdke-api --timeout=120s > "$diagnostics" 2>&1
           echo "CDKE rollout ready at $CDKE_API_DIGEST."
