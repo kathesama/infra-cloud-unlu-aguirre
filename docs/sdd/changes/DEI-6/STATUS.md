@@ -1,13 +1,13 @@
 # DEI-6 planning status
 
-Phase: approved local execution. DEI-68 authenticated candidate preview recorded. Provider authorization and readiness prerequisites are pending.
+Phase: DEI-68 provider prerequisites verified. Authenticated review retains 25 creates. Native GCS initialization and Terraform apply await provisioning approval.
 
 ## Train snapshot
 
 | Order | Member | Jira observed | AC evidence | Next gate |
 |---|---|---|---|---|
 | 1 | [DEI-71](../DEI-71/SPEC.md) | To Do | 3 ACs covered by local inventory and custody review | Consolidated train QA and CR |
-| 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | AC-01 authenticated scope and cost receipt recorded, AC-02 to AC-04 Not Covered | Secret Manager activation, bounded OIDC trust and final provider approval |
+| 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | AC-01 authenticated scope and cost receipt recorded, AC-02 to AC-04 Not Covered | Explicit remote state initialization and provisioning approval |
 | 3 | [DEI-65](../DEI-65/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
 | 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
 | 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
@@ -53,4 +53,4 @@ The first local preflight preceded ADC setup. See the authenticated review below
 
 ## DEI-68 authenticated review
 
-The [authenticated preflight receipt](evidence/DEI-68/authenticated-preflight.md) records 25 creates, zero updates and zero deletes against the empty CDKE state baseline. The candidate used an isolated local backend. Re-read the GCS prefix after the preview and confirmed it was still empty. Secret Manager was disabled, and existing deploy trust needs the scoped workflow and ref/environment guard. The proposed scope remains a 24-hour window with a USD 15.06 estimate and USD 25 operational envelope. Provider mutations are pending explicit approval and follow-up validation.
+The [authenticated preflight receipt](evidence/DEI-68/authenticated-preflight.md) records 25 creates, zero updates and zero deletes against the empty CDKE state baseline. The candidate used an isolated local backend. Re-read the GCS prefix after the preview and confirmed it was still empty. Secret Manager was disabled, and existing deploy trust needs the scoped workflow and ref/environment guard. The proposed scope remains a 24-hour window with a USD 15.06 estimate and USD 25 operational envelope. Secret Manager activation and the scoped OIDC binding were separately authorized and verified. Initializing the empty remote state prefix and applying the resource plan await provisioning approval.

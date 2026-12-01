@@ -45,3 +45,9 @@
 - Used the isolated Google ADC for reads of the configured project, GKE, billing, quotas, IAM trust, Secret Manager metadata, networks and GCS state metadata. Confirmed an active billing link, available capacity, zero clusters, an empty CDKE prefix and three non-overlapping proposed ranges.
 - Recorded the real Terraform 1.16.5 preview and exact state isolation method. Detailed exit 2 listed 25 creates and zero updates or deletes. Read-back found the GCS prefix still empty. AC-01 scope, estimate and gate evidence are linked from STATUS.
 - Secret Manager returned SERVICE_DISABLED. The current GitHub deployment binding is repository-scoped, and the returned configuration provides no ref or environment guard. Its registry publisher and deployer are separate. Recorded prerequisites for provider authorization and live ACs. No provider mutation or apply ran.
+
+## 2026-12-01T12:50:48Z | Verify DEI-68 Secret Manager and scoped OIDC readiness
+
+- Used the separately granted authorization to enable the verified Secret Manager API and update only the GitHub provider attribute map and the deployer's federated member. Read back the enabled API and five absent credential containers.
+- Read back the scoped deployer member, other unchanged deployer bindings, preserved provider fields and independent registry publisher policy. CEL Go verified four expected allow cases and eight expected deny cases. Live GitHub exchange remains a runtime check.
+- Refreshed the authenticated Terraform review after both changes. Verified 25 identical adds and no updates or deletes. Read back the GCS prefix as empty. Approval for initialization of the empty GCS state and provision remains separate.
