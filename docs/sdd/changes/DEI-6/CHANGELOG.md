@@ -138,3 +138,9 @@
 - Verified hygiene of all 18 outgoing commits and inspected the hosted log and artifact records. The candidate CI push was credential-free and the cloud deploy job was not run by it.
 - The isolated k3s chart obtained a citation with the real local CPU E5 and PostgreSQL and the synthetic generation stub. Helm rollback preserved the PVC and restored the expected API settings and cited response. Removed the test cluster and verified deletion.
 - Recorded the [DEI-69 evidence](evidence/DEI-69/ci-and-k3s.md). The GKE application and real Cloudflare route are the DEI-64 execution boundary.
+
+## 2026-12-01 | Prepare the DEI-64 hybrid runtime and diagnose the hosted rollout
+
+- Verified Qwen inference on the RTX 5090 behind the pinned gateway with zero published local ports. Created the protected dedicated tunnel and distinct service identities and recorded five enabled Secret Manager versions without exposing values.
+- Hosted CI passed and the authorized GitHub OIDC workflow began. The refresh returned exit 1 under the deploy identity and stopped before Helm. A provider-refresh plan with the platform operator returned exit 0 with no changes. The hosted recheck identified denied Secret Manager and Cloud Storage metadata reads.
+- Preserved the Terraform refresh gate and left the hostname unpublished. See the [DEI-64 rollout observations](evidence/DEI-64/rollout.md).

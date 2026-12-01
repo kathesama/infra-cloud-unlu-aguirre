@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-69 hosted CI and isolated k3s verified. DEI-64 cloud rollout and real gateway scope are the next gate.
+Phase: DEI-64 cloud integration in progress. The gateway and scoped credentials are prepared. The hosted full Terraform refresh is blocked on deploy identity read permissions.
 
 ## Train snapshot
 
@@ -14,7 +14,7 @@ Phase: DEI-69 hosted CI and isolated k3s verified. DEI-64 cloud rollout and real
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs covered by live retrieval, replayed development calibration and dual-tokenizer context checks | Consolidated train QA and CR |
 | 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs covered through versioned contract, orchestration and transactional outage checks | Consolidated train QA and CR |
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | Candidate hosted CI, publication review, and k3s rollout/rollback verified | Consolidated review and default-branch dispatch after merge |
-| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | k3s prerequisite verified | Authorized GKE rollout, real Tunnel/Access and failure drill |
+| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | Local RTX 5090 generation and protected tunnel setup verified. GitHub OIDC started the live deploy. | Resolve Terraform refresh permissions, then run Helm, publish DNS and execute the hybrid probes |
 | 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
 | 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
@@ -84,3 +84,7 @@ The [DEI-8 development receipt](evidence/DEI-8/retrieval-development.md) records
 ## DEI-69 CI and local Kubernetes verified
 
 [Hosted CI and k3s evidence](evidence/DEI-69/ci-and-k3s.md) records a successful feature-branch CI run with all expected coursework jobs, the CDKE regression and smoke, a cited query before and after Helm rollback, and verified cleanup. The rehearsed code and images are ready for the separately scoped DEI-64 runtime.
+
+## DEI-64 integration preparation
+
+[Rollout observations](evidence/DEI-64/rollout.md) record the tested local generation, credential custody, hosted CI and OIDC disposition, and the remaining provider permission gate. The real hostname is unpublished pending successful GKE readiness.
