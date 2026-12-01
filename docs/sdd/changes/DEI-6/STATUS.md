@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-66 CPU E5, corpus indexes and resource sizing verified in GKE. DEI-8 is the next member.
+Phase: DEI-8 verified. Hybrid retrieval, calibrated sufficiency and shared context are ready for DEI-6 orchestration.
 
 ## Train snapshot
 
@@ -11,7 +11,7 @@ Phase: DEI-66 CPU E5, corpus indexes and resource sizing verified in GKE. DEI-8 
 | 3 | [DEI-65](../DEI-65/SPEC.md) | To Do | 3 ACs covered by GKE StatefulSet, isolated restore and local replay checks | Consolidated train QA and CR |
 | 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs covered by provenance, immutable corpus replay and bounded enrichment checks | Consolidated train QA and CR |
 | 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs covered by the pinned CPU image, GKE indexes and measured sizing | Consolidated train QA and CR |
-| 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs, Not Covered | Port retrieval and calibrate on sealed development input |
+| 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs covered by live retrieval, replayed development calibration and dual-tokenizer context checks | Consolidated train QA and CR |
 | 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
@@ -76,3 +76,7 @@ The [DEI-7 receipt](evidence/DEI-7/ckan-corpus.md) records the verified 1,293-re
 ## DEI-66 E5 and GKE indexes verified
 
 The [E5 runtime evidence](evidence/DEI-66/e5-gke.md) verifies the internal CPU Deployment, both pinned corpus versions and two development samples. GKE retains the verified v0/v1 indexes and E5. The original capture remains in private custody and both temporary index Jobs and Secrets were removed. The accepted Helm configuration uses a 1,280 MiB memory request and a 2 GiB limit. DEI-8 follows with the available E5 query and PostgreSQL retrieval inputs.
+
+## DEI-8 retrieval and context verified
+
+The [DEI-8 development receipt](evidence/DEI-8/retrieval-development.md) records the identical read-only GKE replays, the 0.852 threshold, 16 correct v1 acceptances, eight v1 abstentions and the expected v0 evidence limitation. Both pinned chat templates fit the shared cited record and output reserve. The next member is DEI-6 orchestration.

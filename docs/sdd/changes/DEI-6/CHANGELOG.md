@@ -118,3 +118,10 @@
 - DEI-66 AC-01 and AC-02. Deployed the pinned internal E5 CPU image in the existing GKE cluster and verified both sealed index Jobs. The PostgreSQL pod and PVC were preserved. Observed 667 v0 and 2,659 v1 vector and lexical rows. The earlier withdrawn generation link remained absent during query and index checks.
 - DEI-66 AC-03. Recorded two warm sets of 24 development queries and measured service RSS and container memory. Set the E5 memory request to 1,280 MiB, retained the 2 GiB limit and verified the new deployment and preserved index counts.
 - Archived the original live capture in private custody and verified both temporary Jobs and their payload Secrets were removed. The [GKE evidence](evidence/DEI-66/e5-gke.md) records observations and the sizing decision. DEI-66 passed the local evidence gate. No Jira transition occurred.
+
+## 2026-12-01T19:52:08Z | Verify DEI-8 hybrid retrieval and shared evidence budget
+
+- DEI-8 AC-01. Ported version-scoped PostgreSQL vector and Spanish full-text search with deterministic RRF and record provenance checks. Observed repeatable live results from both search signals in each version.
+- DEI-8 AC-02. The two read-only development calibrations reproduced the identical policy at 0.852. v1 accepted the correct structured evidence for 16 cases and abstained on eight. v0 abstained on 24. Technical retrieval errors have their own exception path. The final split stayed sealed.
+- DEI-8 AC-03. Validated both pinned chat templates against each of the 16 accepted cited prompts with the shared 192-token output reserve. Verified typed overflow behavior. Archived the [development receipt](evidence/DEI-8/retrieval-development.md).
+- The unchanged focused tests passed after the archive red. The complete regression suite passed 20 tests, and Ruff passed. DEI-8 passed local validation with the Jira state recorded separately.

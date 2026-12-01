@@ -1,0 +1,4 @@
+/evaluation/sufficiency-policy.json text eol=lf
+/models/generation-tokenizers.json text eol=lf
+/prompts/answer-v1.txt text eol=lf
+/tests/test_dei_8.py text eol=lf
