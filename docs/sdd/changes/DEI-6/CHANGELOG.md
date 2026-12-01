@@ -170,3 +170,9 @@
 - Passed the indexed development question with a verified citation after the Cloudflare rule correction. The live CKAN source checks recorded errors, timeouts and unavailable catalog entries for the separate enrichment case.
 - Paused and restored the dedicated connector, observed the typed infrastructure error and the circuit breaker, and verified successful cited generation after recovery. The read-only PostgreSQL check confirmed zero failed request events and zero gaps from the outage test.
 - The controlled Helm rollout and rollback both returned successful cited responses. The original PostgreSQL PVC stayed bound and the application returned to its reviewed settings.
+
+## 2026-12-01 | Verify DEI-64 credential rotation and queue margin
+
+- DEI-64 AC-01 and AC-04 retain their verified rollout, tunnel interruption and recovery receipts. DEI-64 AC-02 now has live rotation evidence for both scoped Access identities, with old-token HTTP 403, new-token HTTP 200, and verified new versions mounted by GKE. Revoked the two old Access tokens and disabled the four prior Secret Manager versions.
+- Four concurrent cited development requests succeeded over the real hybrid path in up to 5.075 seconds. The maximum leaves 54.925 seconds of observed margin. The pinned Bruno replay remains 9/11 and the receipt explains the two independent outcomes.
+- DEI-64 AC-03 remains blocked for its third receipt. The indexed and abstention cases passed. All 16 answerable development source lookups from GKE and bounded retries yielded no usable CKAN record for the live enrichment case. DEI-12 is next when that case is verified. The frozen PLAN and SPECs, final split and Jira states were preserved. See the [DEI-64 receipt](evidence/DEI-64/rollout.md#rotation-accepted-queue-and-remaining-ckan-gate).

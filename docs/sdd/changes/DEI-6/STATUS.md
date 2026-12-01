@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-64 integration in progress. The protected GKE generation path and controlled tunnel recovery are verified. Live CKAN source availability blocks the enrichment case.
+Phase: DEI-64 is blocked at AC-03. The real deployment, protected generation path, rotation, queue margin and controlled recovery are verified. The remaining case requires a usable live CKAN record.
 
 ## Train snapshot
 
@@ -14,12 +14,12 @@ Phase: DEI-64 integration in progress. The protected GKE generation path and con
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs covered by live retrieval, replayed development calibration and dual-tokenizer context checks | Consolidated train QA and CR |
 | 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs covered through versioned contract, orchestration and transactional outage checks | Consolidated train QA and CR |
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | Candidate hosted CI, publication review, and k3s rollout/rollback verified | Consolidated review and default-branch dispatch after merge |
-| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | GitHub OIDC, full Terraform refresh, Helm and private FastAPI readiness passed. The GKE absence response and the rollback of infrastructure-failure writes were verified. | Verify live enrichment when CKAN is available, complete credential rotation and close the remaining transport evidence |
-| 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
-| 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
-| 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
-| 13 | [DEI-9](../DEI-9/SPEC.md) | To Do | 5 ACs, Not Covered | Plan approval and member admission |
-| 14 | [DEI-70](../DEI-70/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
+| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | AC-01, AC-02 and AC-04 covered. AC-03 has the indexed and abstention receipts. The live enrichment case remains unverified after bounded CKAN retries. | Complete AC-03 before admitting DEI-12 |
+| 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | 4 ACs, Not Covered | Complete DEI-64 and admit this member in train order |
+| 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | 2 ACs, Not Covered | Complete DEI-12 and admit this member in train order |
+| 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | 2 ACs, Not Covered | Complete DEI-67 and admit this member in train order |
+| 13 | [DEI-9](../DEI-9/SPEC.md) | To Do | 5 ACs, Not Covered | Complete DEI-14 and admit this member in train order |
+| 14 | [DEI-70](../DEI-70/SPEC.md) | To Do | 3 ACs, Not Covered | Complete DEI-9 and admit this member in train order |
 
 ## Authority and prerequisites
 
@@ -85,6 +85,6 @@ The [DEI-8 development receipt](evidence/DEI-8/retrieval-development.md) records
 
 [Hosted CI and k3s evidence](evidence/DEI-69/ci-and-k3s.md) records a successful feature-branch CI run with all expected coursework jobs, the CDKE regression and smoke, a cited query before and after Helm rollback, and verified cleanup. The rehearsed code and images are ready for the separately scoped DEI-64 runtime.
 
-## DEI-64 integration preparation
+## DEI-64 integration and remaining gate
 
-[Rollout observations](evidence/DEI-64/rollout.md) record the tested local generation, credential custody, hosted CI and OIDC deployment, authenticated DNS publication and the Cloudflare challenge observed from GKE. The application remains internal.
+[Rollout observations](evidence/DEI-64/rollout.md) record the OIDC deployment, protected GKE-to-RTX 5090 path, rejection of both retired Access credentials, a 54.925-second observed queue margin, and controlled tunnel and Helm recovery. The application remains internal. The two verified RAG cases remain usable evidence. Live CKAN returned no eligible result across the 16 answerable development records and bounded retries. The enrichment receipt remains required before DEI-12.
