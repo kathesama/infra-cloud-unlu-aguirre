@@ -38,3 +38,21 @@ Observed 2026-12-01T12:50:48Z. Secret Manager read-back: 12/01/2026 12:44:14. OI
 - Re-ran Terraform 1.16.5 against the authenticated project after both changes. The plan still contains the same 25 creates, zero updates and zero deletes, with identical resource addresses and proposed values. The remote `cdke/dev/` prefix remained empty after the review.
 
 The native GCS backend creates an empty remote state when one is absent. Keep this review artifact isolated until approval covers remote state initialization and provisioning. On approval, initialize the named state prefix, generate a fresh native-backend plan and compare its exact actions and proposed values with the reviewed list before any apply. [Terraform GCS backend source](https://raw.githubusercontent.com/hashicorp/terraform/v1.16.5/internal/backend/remote-state/gcs/backend_state.go)
+
+## Authorized GCS initialization and provisioning
+
+Katherine authorized the exact 25-create resource scope and its 24-hour operating window. The approved plan was regenerated with the native GCS backend after initializing the dedicated state prefix. Terraform 1.16.5 and Google provider 6.40.0 produced the same addresses, actions, proposed values and unknown-value structure as the authenticated review. The saved plan was applied with state locking. The first operation created 18 resources and stopped after Google rejected seven IAM grants with HTTP 400 because the GKE Workload Identity pool did not yet exist. After GKE reached RUNNING, a scoped recovery plan matched those seven approved grants. Five previously unknown secret IDs were verified against the corresponding live Secret Manager resources. Applying the recovery plan added exactly those seven grants, and the remote state listed all 25 reviewed addresses.
+
+The apply started at 2026-12-01T12:57:23Z. The two operations created **25 approved resources in total**, with zero updates and zero deletions. The authorized window ends at **2026-12-02T12:57:23Z (09:57:23 Buenos Aires)**. The USD 15.06 figure is the 24-hour estimate before credits. USD 25 is the operating envelope. No automatic shutdown is configured.
+
+### Provider read-back
+
+Verified at 2026-12-01T13:15:04Z.
+
+- The zonal GKE control plane and CPU pool were running in us-central1-a. The control plane uses its IAM-controlled DNS endpoint with IP endpoints disabled. The Kubernetes API reported both workers Ready without external node IPs. Workload Identity Federation was enabled.
+- Cloud NAT read-back confirmed one manually allocated egress address. The Docker Artifact Registry and the five Secret Manager containers were present. The credential containers had zero secret versions.
+- The evidence bucket read-back confirmed versioning, uniform bucket-level IAM, enforced public access prevention and distinct Workload Identity principals for object creation and reading.
+- The five secret policies each listed the single approved accessor. The inference and monitoring identities are separate.
+- The live workflow OIDC exchange, pod identity and egress probes, Access rotation rehearsal and bucket fixture permissions await their runtime executions. No application rollout ran as part of the provisioning receipt.
+
+The unrestricted recovery preview also proposed updating the legacy GKE `private_cluster_config.enable_private_endpoint` attribute. The scoped recovery excluded that change. The running cluster verified as DNS-only with IP endpoints disabled. Before relying on another unrestricted apply, reconcile that attribute and record the dependency ordering between the GKE identity pool and workload IAM grants.

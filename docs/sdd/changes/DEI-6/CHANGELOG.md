@@ -51,3 +51,11 @@
 - Used the separately granted authorization to enable the verified Secret Manager API and update only the GitHub provider attribute map and the deployer's federated member. Read back the enabled API and five absent credential containers.
 - Read back the scoped deployer member, other unchanged deployer bindings, preserved provider fields and independent registry publisher policy. CEL Go verified four expected allow cases and eight expected deny cases. Live GitHub exchange remains a runtime check.
 - Refreshed the authenticated Terraform review after both changes. Verified 25 identical adds and no updates or deletes. Read back the GCS prefix as empty. Approval for initialization of the empty GCS state and provision remains separate.
+
+## 2026-12-01T13:15:04Z | Provision and verify the authorized DEI-68 infrastructure
+
+- Initialized only the dedicated GCS state prefix and verified the regenerated native plan against the approved 25 additions. The first apply added 18 resources. Seven IAM grants were rejected while the GKE Workload Identity pool did not exist. A targeted recovery verified and added only those seven grants after GKE was running. The remote state listed exactly the 25 reviewed addresses, with zero applied updates and zero deletions.
+- An unrestricted recovery preview proposed changing the legacy GKE private endpoint attribute. Only the seven IAM creates were applied. DNS-only control-plane access was verified.
+- Confirmed running GKE and CPU pool in us-central1-a, two Ready private nodes, DNS-only control plane, Workload Identity Federation, one NAT egress address, a Docker registry and five empty secret containers.
+- Read back enforced bucket privacy, uniform IAM, versioning and separate writer and reader principals. AC-02 through AC-04 runtime checks are outstanding. Jira was left under its separate authority.
+- Recorded the 24-hour authorization ending at 09:57:23 Buenos Aires on 2 December 2026 in the [public provisioning receipt](evidence/DEI-68/authenticated-preflight.md#authorized-gcs-initialization-and-provisioning). Verified the approved SPEC and PLAN bundle before recording the result.

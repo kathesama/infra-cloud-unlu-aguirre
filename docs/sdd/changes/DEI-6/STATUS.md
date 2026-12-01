@@ -53,4 +53,12 @@ The first local preflight preceded ADC setup. See the authenticated review below
 
 ## DEI-68 authenticated review
 
-The [authenticated preflight receipt](evidence/DEI-68/authenticated-preflight.md) records 25 creates, zero updates and zero deletes against the empty CDKE state baseline. The candidate used an isolated local backend. Re-read the GCS prefix after the preview and confirmed it was still empty. Secret Manager was disabled, and existing deploy trust needs the scoped workflow and ref/environment guard. The proposed scope remains a 24-hour window with a USD 15.06 estimate and USD 25 operational envelope. Secret Manager activation and the scoped OIDC binding were separately authorized and verified. Initializing the empty remote state prefix and applying the resource plan await provisioning approval.
+The [authenticated preflight receipt](evidence/DEI-68/authenticated-preflight.md) records 25 creates, zero updates and zero deletes against the empty CDKE state baseline. The candidate used an isolated local backend. Re-read the GCS prefix after the preview and confirmed it was still empty. Secret Manager was disabled, and existing deploy trust needs the scoped workflow and ref/environment guard. The proposed scope remains a 24-hour window with a USD 15.06 estimate and USD 25 operational envelope. Secret Manager activation and the scoped OIDC binding were separately authorized and verified.
+
+## DEI-68 authorized provisioning
+
+The [provisioning and read-back receipt](evidence/DEI-68/authenticated-preflight.md#authorized-gcs-initialization-and-provisioning) records Katherine's 24-hour authorization and the matching native GCS plan applied on 2026-12-01. An initial apply and a scoped IAM recovery added all 25 approved resources in total, with zero updates and zero deletions. The remote state and provider metadata verified the running private-node GKE environment, Artifact Registry, versioned evidence bucket and five empty secret containers. Both nodes were Ready in the Kubernetes API.
+
+DEI-68 AC-01 has approved scope and cost evidence. AC-02 has the scoped OIDC design and infrastructure read-back, with live OIDC and pod identity/egress probes pending. AC-03 still requires the authorized Access rotation rehearsal. AC-04 has live bucket configuration and policy read-back, with allowed/denied fixture operations still pending.
+
+The authorized window ends at 09:57:23 Buenos Aires on 2 December 2026. The estimate is USD 15.06 before credits, with a USD 25 operational envelope. No automatic shutdown is configured.
