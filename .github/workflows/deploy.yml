@@ -198,13 +198,35 @@ jobs:
           diagnostics=$(mktemp -p "$RUNNER_TEMP" cdke-plan-XXXXXXXX)
           trap 'rm -f "$inputs" "$diagnostics"' EXIT
           printf '%s' "$CDKE_TFVARS_JSON" > "$inputs"
-          terraform init -input=false -backend-config="bucket=$CDKE_TFSTATE_BUCKET" > "$diagnostics" 2>&1
+          report_terraform_failure() {
+            category=execution
+            if grep -Eiq 'invalid_grant|Error exchanging|Error getting credentials' "$diagnostics"; then
+              category=identity-exchange
+            elif grep -Eiq 'permission.denied|forbidden|403|not authorized' "$diagnostics"; then
+              category=access
+            elif grep -Eiq 'Error acquiring the state lock' "$diagnostics"; then
+              category=state-lock
+            elif grep -Eiq 'Error: Invalid value for input variable|Unsupported Terraform Core version|Error: Required plugins' "$diagnostics"; then
+              category=configuration
+            fi
+            echo "::error::CDKE Terraform access category: $category during $1."
+            grep -Eo '(secretmanager|resourcemanager|storage|iam|compute|container|artifactregistry)[.][a-zA-Z]+[.][a-zA-Z]+' "$diagnostics" |
+              grep -Ev '[.]googleapis[.]com$' | sort -u | head -10 |
+              sed 's/^/Referenced provider permission: /' || true
+          }
+          if ! terraform init -input=false -backend-config="bucket=$CDKE_TFSTATE_BUCKET" > "$diagnostics" 2>&1; then
+            report_terraform_failure backend-init
+            exit 1
+          fi
           set +e
           terraform plan -input=false -detailed-exitcode -var-file="$inputs" > "$diagnostics" 2>&1
           result=$?
           set -e
           if [[ "$result" -ne 0 ]]; then
             echo "::error::CDKE Terraform drift or error (exit $result); review the existing approved state before deploying."
+            if [[ "$result" -eq 1 ]]; then
+              report_terraform_failure full-refresh-plan
+            fi
             exit 1
           fi
           echo "Existing Terraform state verified."
