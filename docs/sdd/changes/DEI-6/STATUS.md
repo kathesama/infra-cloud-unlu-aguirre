@@ -62,3 +62,7 @@ The [provisioning and read-back receipt](evidence/DEI-68/authenticated-preflight
 DEI-68 AC-01 has approved scope and cost evidence. AC-02 has the scoped OIDC design and infrastructure read-back, with live OIDC and pod identity/egress probes pending. AC-03 still requires the authorized Access rotation rehearsal. AC-04 has live bucket configuration and policy read-back, with allowed/denied fixture operations still pending.
 
 The authorized window ends at 09:57:23 Buenos Aires on 2 December 2026. The estimate is USD 15.06 before credits, with a USD 25 operational envelope. No automatic shutdown is configured.
+
+Terraform reconciliation passed with no changes proposed against all 25 live resources. The graph now orders Workload Identity IAM bindings after cluster creation. The provider compatibility rule is limited to the derived legacy endpoint attribute. See the [read-only reconciliation result](evidence/DEI-68/authenticated-preflight.md#terraform-reconciliation-after-provisioning).
+
+The isolated DEI-68 fixture check needs temporary Kubernetes identities and pods, synthetic Secret Manager versions and a versioned bucket fixture. The DEI-63 hostname was withdrawn and needs a separately authorized restoration for the synthetic Access rotation. The configured GitHub deployment workflow couples OIDC to classroom deployment. Record the candidate workflow exchange at its approved CI and integration gates.

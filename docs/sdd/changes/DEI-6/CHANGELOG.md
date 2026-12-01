@@ -59,3 +59,9 @@
 - Confirmed running GKE and CPU pool in us-central1-a, two Ready private nodes, DNS-only control plane, Workload Identity Federation, one NAT egress address, a Docker registry and five empty secret containers.
 - Read back enforced bucket privacy, uniform IAM, versioning and separate writer and reader principals. AC-02 through AC-04 runtime checks are outstanding. Jira was left under its separate authority.
 - Recorded the 24-hour authorization ending at 09:57:23 Buenos Aires on 2 December 2026 in the [public provisioning receipt](evidence/DEI-68/authenticated-preflight.md#authorized-gcs-initialization-and-provisioning). Verified the approved SPEC and PLAN bundle before recording the result.
+
+## 2026-12-01T13:45:55Z | Reconcile DEI-68 Terraform ordering and legacy endpoint state
+
+- RED: Terraform 1.16.5 graph check from the original root exited 1 because neither workload IAM binding depended on the GKE cluster. An unrestricted provider-backed read-only plan returned detailed exit 2 for the derived legacy endpoint attribute.
+- GREEN: The same assertions passed after ordering the IAM resources behind cluster creation. Isolated format and provider schema validation passed. The fresh read-only plan returned detailed exit 0, retained all 25 resources and kept the DNS endpoint enabled, IP endpoints disabled and nodes private.
+- Kept deployed resources read-only, and preserved the approved SPEC and PLAN. DEI-68 runtime matrix still needs separately scoped fixture and Access operations.

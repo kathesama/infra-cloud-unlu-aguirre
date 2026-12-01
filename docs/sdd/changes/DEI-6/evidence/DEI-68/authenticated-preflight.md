@@ -56,3 +56,9 @@ Verified at 2026-12-01T13:15:04Z.
 - The live workflow OIDC exchange, pod identity and egress probes, Access rotation rehearsal and bucket fixture permissions await their runtime executions. No application rollout ran as part of the provisioning receipt.
 
 The unrestricted recovery preview also proposed updating the legacy GKE `private_cluster_config.enable_private_endpoint` attribute. The scoped recovery excluded that change. The running cluster verified as DNS-only with IP endpoints disabled. Before relying on another unrestricted apply, reconcile that attribute and record the dependency ordering between the GKE identity pool and workload IAM grants.
+
+### Terraform reconciliation after provisioning
+
+At 2026-12-01T13:45:55Z, the Codex execution operator reproduced the ordering defect locally with Terraform 1.16.5. The dependency graph had no path from either of the two Workload Identity IAM resource declarations to the GKE cluster. Against the live 25-resource state, the baseline read-only plan returned detailed exit 2 and proposed one update to the legacy private endpoint attribute. The pinned 6.40.0 provider derives this attribute from the public endpoint setting. The explicit DNS endpoint and disabled IP endpoints were already verified.
+
+Added direct GKE dependencies for both sets of IAM bindings. Ignored changes only on the derived legacy attribute. The unchanged graph assertion passed for both resources. Fresh format and schema validation passed, and the unrestricted read-only plan returned detailed exit 0 against all 25 addresses. Its planned values retained private workers, DNS access and disabled IP endpoints. No provider resource was written during reconciliation. Candidate main.tf SHA-256: 29099004a117ac27495510153bc7bf39b0856e43fb05d08f4f95bdc4496ba1e6.

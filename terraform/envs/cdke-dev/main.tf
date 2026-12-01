@@ -141,6 +141,11 @@ resource "google_container_cluster" "cdke" {
     workload_pool = "${var.project_id}.svc.id.goog"
   }
 
+  lifecycle {
+    # Google 6.40 synthesizes this legacy field from the disabled IP endpoints.
+    ignore_changes = [private_cluster_config[0].enable_private_endpoint]
+  }
+
   depends_on = [google_project_iam_member.nodes]
 }
 
@@ -217,6 +222,9 @@ resource "google_secret_manager_secret_iam_member" "access" {
   secret_id = google_secret_manager_secret.access[each.key].id
   role      = "roles/secretmanager.secretAccessor"
   member    = each.value
+
+  # GKE creates this managed Workload Identity pool during cluster creation.
+  depends_on = [google_container_cluster.cdke]
 }
 
 resource "google_storage_bucket" "evaluations" {
@@ -250,4 +258,7 @@ resource "google_storage_bucket_iam_member" "evaluations" {
   bucket = google_storage_bucket.evaluations.name
   role   = each.key
   member = each.value
+
+  # GKE creates this managed Workload Identity pool during cluster creation.
+  depends_on = [google_container_cluster.cdke]
 }
