@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-64 cloud integration in progress. The gateway and scoped credentials are prepared. The hosted full Terraform refresh is blocked on deploy identity read permissions.
+Phase: DEI-64 integration in progress. The hosted Terraform and Helm rollout is verified. Cloudflare challenges the authenticated gateway requests.
 
 ## Train snapshot
 
@@ -14,7 +14,7 @@ Phase: DEI-64 cloud integration in progress. The gateway and scoped credentials 
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs covered by live retrieval, replayed development calibration and dual-tokenizer context checks | Consolidated train QA and CR |
 | 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs covered through versioned contract, orchestration and transactional outage checks | Consolidated train QA and CR |
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | Candidate hosted CI, publication review, and k3s rollout/rollback verified | Consolidated review and default-branch dispatch after merge |
-| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | Local RTX 5090 generation and protected tunnel setup verified. GitHub OIDC started the live deploy. | Resolve Terraform refresh permissions, then run Helm, publish DNS and execute the hybrid probes |
+| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | GitHub OIDC, full Terraform refresh, Helm and private FastAPI readiness passed. The GKE absence response and the rollback of infrastructure-failure writes were verified. | Resolve the machine-client challenge, rerun real generation, rotate credentials and perform the interruption and rollback drill |
 | 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
 | 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
@@ -87,4 +87,4 @@ The [DEI-8 development receipt](evidence/DEI-8/retrieval-development.md) records
 
 ## DEI-64 integration preparation
 
-[Rollout observations](evidence/DEI-64/rollout.md) record the tested local generation, credential custody, hosted CI and OIDC disposition, and the remaining provider permission gate. The real hostname is unpublished pending successful GKE readiness.
+[Rollout observations](evidence/DEI-64/rollout.md) record the tested local generation, credential custody, hosted CI and OIDC deployment, authenticated DNS publication and the Cloudflare challenge observed from GKE. The application remains internal.

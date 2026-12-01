@@ -144,3 +144,10 @@
 - Verified Qwen inference on the RTX 5090 behind the pinned gateway with zero published local ports. Created the protected dedicated tunnel and distinct service identities and recorded five enabled Secret Manager versions without exposing values.
 - Hosted CI passed and the authorized GitHub OIDC workflow began. The refresh returned exit 1 under the deploy identity and stopped before Helm. A provider-refresh plan with the platform operator returned exit 0 with no changes. The hosted recheck identified denied Secret Manager and Cloud Storage metadata reads.
 - Preserved the Terraform refresh gate and left the hostname unpublished. See the [DEI-64 rollout observations](evidence/DEI-64/rollout.md).
+
+
+## 2026-12-01 | Verify the DEI-64 hosted rollout and locate the edge challenge
+
+- Applied and read back the separately authorized, time-bound metadata access for Terraform. Full refresh and the Helm rollout passed through the exact GitHub OIDC deployment. Direct Kubernetes read-back verified the application digest and private Service.
+- Published the real proxied route after verifying application readiness and separate per-route Access audiences. Confirmed the Cloudflare browser challenge from the authorized GKE caller and local monitoring client. The existing route authentication remains enforced.
+- Verified from the deployed API one expected abstention and no durable state for the correlated infrastructure error. See the [DEI-64 rollout observations](evidence/DEI-64/rollout.md).
