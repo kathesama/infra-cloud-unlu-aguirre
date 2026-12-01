@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-65 GKE PostgreSQL and DEI-7 local CKAN evidence gates passed. DEI-66 is the next member.
+Phase: DEI-66 CPU E5 and both index builds verified locally. Live GKE verification is in progress.
 
 ## Train snapshot
 
@@ -10,7 +10,7 @@ Phase: DEI-65 GKE PostgreSQL and DEI-7 local CKAN evidence gates passed. DEI-66 
 | 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | 4 ACs covered by approved provisioning, live identities, Access rotation and storage evidence | Candidate GitHub OIDC exchange at the later CI and integration gates |
 | 3 | [DEI-65](../DEI-65/SPEC.md) | To Do | 3 ACs covered by GKE StatefulSet, isolated restore and local replay checks | Consolidated train QA and CR |
 | 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs covered by provenance, immutable corpus replay and bounded enrichment checks | Consolidated train QA and CR |
-| 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs, Not Covered | Prepare CPU E5 and verify GKE runtime under its scoped authorization |
+| 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | AC-01 local checks passed. AC-02 and AC-03 local rehearsal only | Verify scheduled E5, both jobs and sizing on GKE |
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
 | 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |

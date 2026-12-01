@@ -107,3 +107,8 @@
 - DEI-7 AC-02. Rebuilt and replayed immutable v0 and v1 in private storage. Both index hashes and counts matched the draft-approved archive. Ambiguous manifest identity and content drift were rejected without changing a frozen version.
 - DEI-7 AC-03. Verified authoritative absence, infrastructure failure, final-mode rejection and replay. An isolated PostgreSQL exercise proved transactional single-row lineage under concurrent requests. Removed that fixture database and the temporary development input copy.
 - All six CDKE local regressions and the scoped lint check passed. See the [CKAN corpus receipt](evidence/DEI-7/ckan-corpus.md). Retained the exact approved SPEC/PLAN identities. The qualified local gate passed and DEI-66 owns live E5 and indexing. No Jira transition occurred.
+
+## 2026-12-01T19:18:51Z | Build and verify the DEI-66 CPU E5 and index candidate locally
+
+- DEI-66 AC-01. Observed the archived prefix and pin failures followed by eight passes on the identical focused test file. Built and validated the offline non-root CPU image against all pinned model artifacts. Helm lint and both index Job variants rendered successfully.
+- DEI-66 AC-02 and AC-03. Reproduced both corpus counts with real E5, exercised PostgreSQL replay and captured a local synthetic smoke measurement. See the [local receipt](evidence/DEI-66/e5-local.md). GKE index and sizing evidence are pending.
