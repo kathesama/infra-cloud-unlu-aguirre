@@ -1,13 +1,13 @@
 # DEI-6 planning status
 
-Phase: approved local execution. DEI-71 local inventory review complete. Active member: DEI-68, waiting for authenticated provider preview and subsequent authorization.
+Phase: approved local execution. DEI-68 authenticated candidate preview recorded. Provider authorization and readiness prerequisites are pending.
 
 ## Train snapshot
 
 | Order | Member | Jira observed | AC evidence | Next gate |
 |---|---|---|---|---|
 | 1 | [DEI-71](../DEI-71/SPEC.md) | To Do | 3 ACs covered by local inventory and custody review | Consolidated train QA and CR |
-| 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | AC-01 Partial, AC-02 to AC-04 Not Covered | Read-only GCP identity, exact Terraform plan, then scope and cost approval |
+| 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | AC-01 authenticated scope and cost receipt recorded, AC-02 to AC-04 Not Covered | Secret Manager activation, bounded OIDC trust and final provider approval |
 | 3 | [DEI-65](../DEI-65/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
 | 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
 | 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
@@ -49,4 +49,8 @@ Inventory and publication/custody review: [DEI-71 RAG port inventory](../../../a
 
 Terraform 1.16.5 in a temporary Docker context passed the formatting check. In a separate transient directory, the signed HashiCorp Google provider 6.40.0 initialized with the backend disabled and the configuration validated. A mock provider plan passed five scope assertions. A temporary change disabling private nodes failed the expected assertion. These checks cover design and syntax. Authenticated infrastructure and runtime evidence remain pending.
 
-The GitHub repository has GCP OIDC deployment variable names configured. No application default credential is configured in the checked Windows or Ubuntu locations. The required live Terraform preview cannot run with the checked local identity. Provider authorization and Jira write scope remain pending.
+The first local preflight preceded ADC setup. See the authenticated review below for the current validation and provider prerequisites.
+
+## DEI-68 authenticated review
+
+The [authenticated preflight receipt](evidence/DEI-68/authenticated-preflight.md) records 25 creates, zero updates and zero deletes against the empty CDKE state baseline. The candidate used an isolated local backend. Re-read the GCS prefix after the preview and confirmed it was still empty. Secret Manager was disabled, and existing deploy trust needs the scoped workflow and ref/environment guard. The proposed scope remains a 24-hour window with a USD 15.06 estimate and USD 25 operational envelope. Provider mutations are pending explicit approval and follow-up validation.

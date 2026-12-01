@@ -39,3 +39,9 @@
   - 9dee8de96abcfdf25cee37647904fe8d6e209a90181138bd1b255bab57c6a262  terraform/envs/cdke-dev/variables.tf
   - a3877fc3b7ce77af345990f69527848a19b302acdd0dd547ba8d01bad6e99faf  terraform/envs/cdke-dev/outputs.tf
   - 8e995eaa888b82f50f3c97a60d0e3653da4c70d45ea0edc35ce0790b490cab42  docs/operations/cdke-cloud-runbook.md
+
+## 2026-12-01T12:41:03Z | Verify the authenticated DEI-68 Terraform candidate
+
+- Used the isolated Google ADC for reads of the configured project, GKE, billing, quotas, IAM trust, Secret Manager metadata, networks and GCS state metadata. Confirmed an active billing link, available capacity, zero clusters, an empty CDKE prefix and three non-overlapping proposed ranges.
+- Recorded the real Terraform 1.16.5 preview and exact state isolation method. Detailed exit 2 listed 25 creates and zero updates or deletes. Read-back found the GCS prefix still empty. AC-01 scope, estimate and gate evidence are linked from STATUS.
+- Secret Manager returned SERVICE_DISABLED. The current GitHub deployment binding is repository-scoped, and the returned configuration provides no ref or environment guard. Its registry publisher and deployer are separate. Recorded prerequisites for provider authorization and live ACs. No provider mutation or apply ran.
