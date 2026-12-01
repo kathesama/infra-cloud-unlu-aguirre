@@ -93,3 +93,10 @@
 - Ran the targeted AC-03 test before implementation and observed the intended missing schema failure. Ported both original migrations byte for byte. The same test then passed with unchanged input, including repeat application and a version-isolated fixture rebuild.
 - Added the internal PostgreSQL StatefulSet chart with a retained 10 GiB standard-rwo claim on GKE and a 2 GiB local-path overlay for k3s. Helm 3.19.0 lint and rendering passed for all five repository charts and both profiles. Verified the pinned database boot and extension under the chart hardening settings in a network-isolated Docker fixture.
 - Documented the GKE persistence, backup and source-alias guard. AC-01 and AC-02 retain their live proof requirements. No GKE PostgreSQL resource, storage claim or runtime secret was applied during local verification.
+
+## 2026-12-01T18:41:40Z | Verify DEI-65 PostgreSQL persistence and restore on GKE
+
+- DEI-65 AC-01. Observed the internal ClusterIP service, one Ready StatefulSet replica, the retained 10 GiB standard-rwo CSI claim, both migrations and pgvector 0.8.7 on the authorized cluster.
+- DEI-65 AC-02. Replaced the primary pod and observed the unchanged PVC, PV and fixture digest. Restored the private synthetic archive to a separately initialized release after rejecting the source as a restore target. Both versions, counts and fixture digests matched and the source was unchanged.
+- Captured the original live view. Verified deletion of the temporary restore namespace, disk and local dump, then checked the retained primary and zero remaining fixture rows. The [live receipt](evidence/DEI-65/postgres-gke.md) records evidence identities.
+- DEI-65 AC-03 retains its local RED and GREEN replay proof. The local evidence gate passed. No Jira transition occurred.

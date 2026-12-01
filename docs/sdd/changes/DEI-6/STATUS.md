@@ -1,15 +1,15 @@
 # DEI-6 planning status
 
-Phase: DEI-68 provider prerequisites verified. Authenticated review retains 25 creates. Native GCS initialization and Terraform apply await provisioning approval.
+Phase: DEI-65 PostgreSQL evidence gate passed on the authorized GKE cluster. DEI-7 is the next member.
 
 ## Train snapshot
 
 | Order | Member | Jira observed | AC evidence | Next gate |
 |---|---|---|---|---|
 | 1 | [DEI-71](../DEI-71/SPEC.md) | To Do | 3 ACs covered by local inventory and custody review | Consolidated train QA and CR |
-| 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | AC-01 authenticated scope and cost receipt recorded, AC-02 to AC-04 Not Covered | Explicit remote state initialization and provisioning approval |
-| 3 | [DEI-65](../DEI-65/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
-| 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
+| 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | 4 ACs covered by approved provisioning, live identities, Access rotation and storage evidence | Candidate GitHub OIDC exchange at the later CI and integration gates |
+| 3 | [DEI-65](../DEI-65/SPEC.md) | To Do | 3 ACs covered by GKE StatefulSet, isolated restore and local replay checks | Consolidated train QA and CR |
+| 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs, Not Covered | Approved local CKAN port and reproducibility checks |
 | 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
 | 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
@@ -65,8 +65,8 @@ The authorized GKE window ends at 09:57:23 Buenos Aires on 2 December 2026. The 
 
 Terraform reconciliation passed with no changes proposed against all 25 live resources. The graph orders Workload Identity IAM bindings after cluster creation. The provider compatibility rule is limited to the derived legacy endpoint attribute. See the [read-only reconciliation result](evidence/DEI-68/authenticated-preflight.md#terraform-reconciliation-after-provisioning).
 
-## Next member: DEI-65
+## DEI-65 PostgreSQL persistence verified
 
-PostgreSQL preparation uses the verified historical migrations and a local isolated fixture. The Cloudflare and GKE test assets are removed. The live PostgreSQL deployment, storage and backup operations are outside the earlier 25-create authorization.
+The [live PostgreSQL receipt](evidence/DEI-65/postgres-gke.md) covers AC-01 and AC-02 on GKE. The original screenshot was captured before teardown and remains outside the public repository. The source StatefulSet and its 10 GiB PVC remain available. The isolated restore release, disk and namespace are gone, along with the synthetic rows and local dump. AC-03 remains covered by the [local replay check](evidence/DEI-65/postgres-local.md).
 
-The internal Helm chart and both migrated database versions are implemented for DEI-65. AC-03 passed locally. AC-01 and AC-02 require authorized GKE PVC, restart and isolated restore observations. [PostgreSQL local evidence](evidence/DEI-65/postgres-local.md).
+DEI-7 follows with the archived CKAN source, the sealed development identity and the existing persistence baseline.
