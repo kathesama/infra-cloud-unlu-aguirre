@@ -51,7 +51,6 @@ permissions:
   id-token: write
 
 env:
-  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
   REGION: ${{ vars.GCP_REGION || 'us-central1' }}
   ZONE: ${{ vars.GCP_ZONE || 'us-central1-a' }}
   AR_REPO: ${{ vars.AR_REPOSITORY || 'infra-cloud-template' }}
@@ -62,6 +61,8 @@ jobs:
   terraform:
     if: inputs.target != 'cdke'
     runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
     environment: ${{ inputs.env }} # manual-approval gate (if your plan allows it)
     defaults:
       run:
@@ -104,6 +105,8 @@ jobs:
   helm:
     needs: terraform
     runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
     environment: ${{ inputs.env }}
     steps:
       - uses: actions/checkout@v4
@@ -148,24 +151,38 @@ jobs:
       CDKE_ASSETS_DIGEST: ${{ inputs.cdke_assets_digest }}
       CDKE_GATEWAY_URL: ${{ vars.CDKE_GATEWAY_URL }}
       CDKE_TFVARS_JSON: ${{ secrets.CDKE_TFVARS_JSON }}
-      CDKE_TFSTATE_BUCKET: ${{ vars.CDKE_TFSTATE_BUCKET }}
     steps:
       - uses: actions/checkout@v4
       - name: Validate the scoped CDKE inputs
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]
-          [[ "$REGION" == us-central1 && "$ZONE" == us-central1-a ]]
+          project=$(jq -er '.project_id' <<< "$CDKE_TFVARS_JSON")
+          number=$(jq -er '.project_number | tostring' <<< "$CDKE_TFVARS_JSON")
+          deploy_account=$(jq -er '.deploy_service_account' <<< "$CDKE_TFVARS_JSON")
+          [[ "$project" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]
+          [[ "$number" =~ ^[0-9]+$ ]]
+          [[ "$deploy_account" =~ ^[a-z][a-z0-9-]+@([a-z0-9-]+)[.]iam[.]gserviceaccount[.]com$ ]]
+          [[ "${BASH_REMATCH[1]}" == "$project" ]]
+          [[ "$(jq -er '.region' <<< "$CDKE_TFVARS_JSON")" == "$REGION" && "$REGION" == us-central1 ]]
+          [[ "$(jq -er '.zone' <<< "$CDKE_TFVARS_JSON")" == "$ZONE" && "$ZONE" == us-central1-a ]]
+          state_bucket="$project-tfstate"
+          provider="projects/$number/locations/global/workloadIdentityPools/github-pool/providers/github-provider"
+          printf '::add-mask::%s\n' "$provider" "$deploy_account" "$state_bucket" "$project" "$number"
+          {
+            printf 'PROJECT_ID=%s\n' "$project"
+            printf 'CDKE_DEPLOY_SERVICE_ACCOUNT=%s\n' "$deploy_account"
+            printf 'CDKE_TFSTATE_BUCKET=%s\n' "$state_bucket"
+            printf 'CDKE_WIF_PROVIDER=%s\n' "$provider"
+          } >> "$GITHUB_ENV"
           [[ "$CDKE_API_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           [[ "$CDKE_ASSETS_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           [[ "$CDKE_GATEWAY_URL" =~ ^https://[a-z0-9.-]+$ ]]
-          [[ "$CDKE_TFSTATE_BUCKET" =~ ^[a-z0-9][a-z0-9.-]+$ ]]
           [[ -n "$CDKE_TFVARS_JSON" ]]
       - uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.CDKE_DEPLOY_SERVICE_ACCOUNT }}
+          workload_identity_provider: ${{ env.CDKE_WIF_PROVIDER }}
+          service_account: ${{ env.CDKE_DEPLOY_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v2
         with:
           install_components: gke-gcloud-auth-plugin
