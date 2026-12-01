@@ -68,3 +68,5 @@ Terraform reconciliation passed with no changes proposed against all 25 live res
 ## Next member: DEI-65
 
 PostgreSQL preparation uses the verified historical migrations and a local isolated fixture. The Cloudflare and GKE test assets are removed. The live PostgreSQL deployment, storage and backup operations are outside the earlier 25-create authorization.
+
+The internal Helm chart and both migrated database versions are implemented for DEI-65. AC-03 passed locally. AC-01 and AC-02 require authorized GKE PVC, restart and isolated restore observations. [PostgreSQL local evidence](evidence/DEI-65/postgres-local.md).

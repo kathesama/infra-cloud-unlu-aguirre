@@ -1,0 +1,122 @@
+{{- if .Values.postgres.enabled }}
+{{- $postgres := .Values.postgres -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: cdke-postgres
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: cdke-postgres
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cdke-postgres-headless
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: cdke-postgres
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cdke-postgres
+spec:
+  serviceName: cdke-postgres-headless
+  replicas: 1
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cdke-postgres
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cdke-postgres
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: {{ $postgres.image | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: {{ $postgres.database | quote }}
+            - name: POSTGRES_USER
+              value: {{ $postgres.owner | quote }}
+            - name: POSTGRES_PASSWORD_FILE
+              value: /run/secrets/postgres/password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          startupProbe:
+            exec:
+              command: ["pg_isready", "-q", "-h", "127.0.0.1", "-p", "5432"]
+            periodSeconds: 4
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-q", "-h", "127.0.0.1", "-p", "5432"]
+            periodSeconds: 5
+          resources:
+{{ toYaml $postgres.resources | indent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: auth
+              mountPath: /run/secrets/postgres
+              readOnly: true
+            - name: sockets
+              mountPath: /var/run/postgresql
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: auth
+          secret:
+            secretName: {{ required "postgres.existingSecret is required" $postgres.existingSecret | quote }}
+            defaultMode: 0440
+            items:
+              - key: {{ required "postgres.passwordKey is required" $postgres.passwordKey | quote }}
+                path: password
+        - name: sockets
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: {{ required "postgres.persistence.storageClass is required" $postgres.persistence.storageClass | quote }}
+        resources:
+          requests:
+            storage: {{ required "postgres.persistence.size is required" $postgres.persistence.size | quote }}
+{{- end }}

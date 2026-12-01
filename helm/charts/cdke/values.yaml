@@ -1,0 +1,16 @@
+postgres:
+  enabled: true
+  image: "pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f"
+  database: cdke
+  owner: cdke_owner
+  existingSecret: cdke-postgres-auth
+  passwordKey: password
+  persistence:
+    storageClass: standard-rwo
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+    limits:
+      memory: 3Gi

@@ -87,3 +87,9 @@
 - Under the two narrowly scoped, authorized Cloudflare settings, four GKE pods ran 16 HTTPS checks with validated TLS and a Ray header. All ten allowed and six rejected requests matched the expected status and the synthetic origin events. Confirmed both replacement identities succeeded before revoking the old pair, and both old identities were absent from provider inventory and rejected after revocation.
 - Verified cleanup of DNS, Tunnel, two Access applications, four credentials, both namespaces, nine test secret versions and the disposable Docker stack. The temporary configuration rule was removed in the dashboard and the three pre-existing active rules remained.
 - DEI-68 local evidence gate completed. The GitHub candidate exchange and the real gateway rollout keep their later runtime gates. DEI-65 is the next member. No tracker transition occurred.
+
+## 2026-12-01T18:06:16Z | Prepare and verify DEI-65 PostgreSQL locally
+
+- Ran the targeted AC-03 test before implementation and observed the intended missing schema failure. Ported both original migrations byte for byte. The same test then passed with unchanged input, including repeat application and a version-isolated fixture rebuild.
+- Added the internal PostgreSQL StatefulSet chart with a retained 10 GiB standard-rwo claim on GKE and a 2 GiB local-path overlay for k3s. Helm 3.19.0 lint and rendering passed for all five repository charts and both profiles. Verified the pinned database boot and extension under the chart hardening settings in a network-isolated Docker fixture.
+- Documented the GKE persistence, backup and source-alias guard. AC-01 and AC-02 retain their live proof requirements. No GKE PostgreSQL resource, storage claim or runtime secret was applied during local verification.
