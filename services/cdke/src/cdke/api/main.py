@@ -1,0 +1,167 @@
+"""Versioned public HTTP adapter for the CDKE orchestration port."""
+from __future__ import annotations
+
+import re
+from threading import Lock
+from typing import Literal
+from uuid import uuid4
+
+from fastapi import FastAPI, Header, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, PlainTextResponse
+import psycopg
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from starlette.concurrency import run_in_threadpool
+
+from cdke.gateway.client import GatewayUnavailable, GenerationCapacity, GenerationContext, InvalidModelOutput
+from cdke.orchestration.flow import BackendUnavailable
+from cdke.retrieval.budget import PromptBudgetExceeded
+from cdke.retrieval.citations import CitationError
+from cdke.retrieval.hybrid import RetrievalUnavailable
+
+
+class PredictRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    question: str = Field(min_length=1, max_length=2000)
+    corpus_version: Literal["v0", "v1"]
+    model: Literal["qwen3-14b-awq", "gemma-3-12b-gptq-4b-128g"]
+    evaluation_mode: bool = False
+
+    @field_validator("question")
+    @classmethod
+    def valid_question(cls, value):
+        if not value.strip():
+            raise ValueError("Question must not be blank")
+        return value
+
+
+class Citation(BaseModel):
+    id: str
+    marker: Literal["[1]"]
+    source_id: str
+    source_url: str
+    source_hash: str
+    content_hash: str
+    corpus_version: str
+    quote: str
+
+
+class PredictResponse(BaseModel):
+    request_id: str
+    outcome: Literal["answered", "abstained"]
+    answer: str | None
+    citations: list[Citation]
+    gap_id: str | None
+    corpus_version: str
+    model: str
+    degraded: Literal[False] = False
+
+
+class ErrorBody(BaseModel):
+    code: str
+    type: str
+
+
+class ErrorResponse(BaseModel):
+    request_id: str
+    error: ErrorBody
+
+
+class Health(BaseModel):
+    status: Literal["ok", "ready"]
+
+
+_REQUEST_HEADER = {"headers": {"X-Request-ID": {"schema": {"type": "string"}}}}
+_PREDICT_RESPONSES = {200: _REQUEST_HEADER, **{
+    code: {"model": ErrorResponse, **_REQUEST_HEADER}
+    for code in (400, 422, 429, 502, 503, 504)
+}}
+
+
+def error_response(request_id, status, code, kind):
+    return JSONResponse(status_code=status, content={
+        "request_id": request_id, "error": {"code": code, "type": kind},
+    })
+
+
+def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight=8):
+    if max_inflight < 1:
+        raise ValueError("Invalid API admission capacity")
+    app = FastAPI(title="UNLu CDKE API", version="1.0.0", docs_url=None, redoc_url=None)
+    lock = Lock()
+    metrics = {key: 0 for key in ("requests", "inflight", "abstentions", "answered",
+                                 "unavailable", "admission_rejected", "generation_rejected")}
+
+    @app.middleware("http")
+    async def correlation(request, call_next):
+        received = request.headers.get("X-Request-ID")
+        valid = received is None or re.fullmatch(r"[A-Za-z0-9._-]{1,128}", received)
+        request.state.request_id = received if valid and received else uuid4().hex
+        if valid:
+            response = await call_next(request)
+        else:
+            response = error_response(request.state.request_id, 400, "invalid_request_id", "validation")
+        response.headers["X-Request-ID"] = request.state.request_id
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request: Request, _error: RequestValidationError):
+        return error_response(request.state.request_id, 422, "invalid_request", "validation")
+
+    @app.get("/healthz", response_model=Health, responses={503: {"model": ErrorResponse}})
+    def health(request: Request, ready_check: bool = Query(default=False, alias="ready")):
+        if ready_check and not ready():
+            return error_response(request.state.request_id, 503, "not_ready", "infrastructure")
+        return {"status": "ready" if ready_check else "ok"}
+
+    @app.get("/metrics", response_class=PlainTextResponse)
+    def scrape():
+        with lock:
+            observed = metrics.copy()
+        lines = []
+        for kind, value in observed.items():
+            suffix = "" if kind == "inflight" else "_total"
+            name = f"cdke_api_{kind}{suffix}"
+            lines.extend((f"# TYPE {name} {'gauge' if kind == 'inflight' else 'counter'}", f"{name} {value}"))
+        if open_gap_count is not None:
+            try:
+                count, available = open_gap_count(), 1
+            except (psycopg.Error, OSError):
+                count, available = "NaN", 0
+            lines.extend(("# TYPE cdke_open_gaps gauge", f"cdke_open_gaps {count}",
+                          "# TYPE cdke_gap_store_available gauge", f"cdke_gap_store_available {available}"))
+        return "\n".join(lines) + "\n"
+
+    @app.post("/predict", response_model=PredictResponse, responses=_PREDICT_RESPONSES)
+    async def prediction(body: PredictRequest, request: Request,
+                         x_request_id: str | None = Header(default=None, max_length=128)):
+        request_id = request.state.request_id
+        with lock:
+            metrics["requests"] += 1
+            if metrics["inflight"] >= max_inflight:
+                metrics["admission_rejected"] += 1
+                return error_response(request_id, 429, "api_capacity_full", "capacity")
+            metrics["inflight"] += 1
+        try:
+            result = await run_in_threadpool(predict, **body.model_dump(), request_id=request_id)
+            with lock:
+                metrics["answered" if result["outcome"] == "answered" else "abstentions"] += 1
+            return result
+        except GenerationCapacity as exc:
+            with lock:
+                metrics["generation_rejected"] += 1
+            return error_response(request_id, exc.status, exc.code, "capacity")
+        except (PromptBudgetExceeded, GenerationContext):
+            return error_response(request_id, 400, "prompt_budget_exceeded", "context")
+        except (GatewayUnavailable, BackendUnavailable, RetrievalUnavailable, psycopg.Error, OSError):
+            with lock:
+                metrics["unavailable"] += 1
+            return error_response(request_id, 503, "backend_unavailable", "infrastructure")
+        except (CitationError, InvalidModelOutput):
+            return error_response(request_id, 502, "invalid_model_output", "model_output")
+        finally:
+            with lock:
+                metrics["inflight"] -= 1
+
+    return app

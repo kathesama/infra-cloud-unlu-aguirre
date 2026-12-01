@@ -1,0 +1,116 @@
+"""Exercise the real PostgreSQL commit and rollback boundaries with synthetic ports."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+import time
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+import psycopg
+import pytest
+
+SERVICE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SERVICE / "src"))
+from cdke.api.main import create_app  # noqa: E402
+from cdke.api.server import compose_predict  # noqa: E402
+from cdke.corpus.ckan import CkanClient  # noqa: E402
+from cdke.gateway.client import GatewayUnavailable  # noqa: E402
+from cdke.retrieval.budget import MODEL_ALIASES, PromptBudget  # noqa: E402
+
+
+@pytest.fixture
+def pg():
+    name = "cdke-dei6-fixture-" + uuid4().hex[:12]
+    password = secrets.token_hex(24)
+    image = "pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f"
+    subprocess.run(
+        ["docker", "run", "--detach", "--name", name, "--publish", "127.0.0.1::5432",
+         "--tmpfs", "/var/lib/postgresql/data", "--env", "POSTGRES_PASSWORD",
+         "--env", "POSTGRES_DB=fixture", image],
+        env=dict(os.environ, POSTGRES_PASSWORD=password), capture_output=True, check=True, timeout=90,
+    )
+    try:
+        ip, port = subprocess.check_output(["docker", "port", name, "5432/tcp"], text=True).strip().rsplit(":", 1)
+        assert ip == "127.0.0.1"
+
+        def connect():
+            return psycopg.connect(host=ip, port=port, user="postgres", password=password,
+                                   dbname="fixture", connect_timeout=2)
+
+        for _ in range(30):
+            try:
+                with connect() as conn:
+                    for script in sorted((SERVICE / "db" / "migrations").glob("*.sql")):
+                        conn.execute(script.read_text(encoding="utf-8"))
+                break
+            except psycopg.OperationalError:
+                time.sleep(0.5)
+        else:
+            pytest.fail("Isolated PostgreSQL unavailable")
+        yield connect
+    finally:
+        subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=True, timeout=30)
+
+
+def test_ac01_published_openapi_matches_factory():
+    assert json.loads((SERVICE / "openapi.yaml").read_bytes()) == create_app(lambda **_: {}).openapi()
+
+
+def test_ac03_ac04_transaction_rolls_back_outage_and_frozen_requests_are_read_only(pg):
+    catalog = [{"name": "fixture", "title": "Archivo", "id": "fixture-id"}]
+    fetched = []
+    selections = []
+
+    def fetch(*_):
+        fetched.append(True)
+        return json.dumps({"success": True, "result": {
+            **catalog[0], "private": False, "state": "active", "metadata_modified": "2026-01-01",
+            "license_id": "Creative Commons Attribution 4.0", "dataset_publisher_name": "Biblioteca",
+        }}).encode()
+
+    class E5:
+        def embed(self, inputs, **_):
+            return [[1.0] + [0.0] * 383 for _ in inputs]
+
+    class Generator:
+        outage = True
+
+        def generate(self, **kw):
+            selections.append(kw)
+            if self.outage:
+                raise GatewayUnavailable("fixture outage")
+            return "Biblioteca [1]", {"model": kw["model"], "runtime": "fixture"}
+
+    generator = Generator()
+    app = create_app(compose_predict(
+        pg, E5(), CkanClient(catalog, fetch_bytes=fetch), generator,
+        PromptBudget(dict.fromkeys(MODEL_ALIASES, lambda _: 100)), "Use evidence", 0.852,
+    ))
+    client = TestClient(app)
+    data = {"question": 'Quien publica "Archivo"?', "corpus_version": "v1", "model": MODEL_ALIASES[0]}
+
+    def totals():
+        with pg() as conn:
+            return conn.execute(
+                "SELECT (SELECT count(*) FROM knowledge_gaps), "
+                "(SELECT count(*) FROM corpus_records), (SELECT count(*) FROM request_events)"
+            ).fetchone()
+
+    rejected = client.post("/predict", json=data)
+    assert rejected.status_code == 503
+    assert rejected.json()["error"]["code"] == "backend_unavailable"
+    assert "answer" not in rejected.json() and totals() == (0, 0, 0)
+
+    generator.outage = False
+    ok = client.post("/predict", json=data)
+    assert ok.status_code == 200 and ok.json()["citations"][0]["source_id"] == "fixture-id"
+    assert totals() == (1, 1, 1) and len(fetched) == 2 and len(selections) == 2
+
+    frozen = client.post("/predict", json={**data, "evaluation_mode": True})
+    assert frozen.json()["outcome"] == "abstained"
+    assert totals() == (1, 1, 1) and len(fetched) == 2 and len(selections) == 2

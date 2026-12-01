@@ -125,3 +125,9 @@
 - DEI-8 AC-02. The two read-only development calibrations reproduced the identical policy at 0.852. v1 accepted the correct structured evidence for 16 cases and abstained on eight. v0 abstained on 24. Technical retrieval errors have their own exception path. The final split stayed sealed.
 - DEI-8 AC-03. Validated both pinned chat templates against each of the 16 accepted cited prompts with the shared 192-token output reserve. Verified typed overflow behavior. Archived the [development receipt](evidence/DEI-8/retrieval-development.md).
 - The unchanged focused tests passed after the archive red. The complete regression suite passed 20 tests, and Ruff passed. DEI-8 passed local validation with the Jira state recorded separately.
+
+## 2026-12-01T20:07:16Z | Verify the local DEI-6 orchestration candidate
+
+- Added the dedicated FastAPI/OpenAPI contract, pinned generation transport and transaction-bounded retrieval, enrichment, indexing and one reevaluation.
+- Verified typed capacity, context and infrastructure handling, correlation and citation validation. The database fixture proved the absence of new knowledge-gap state after a generation outage and the read-only frozen boundary.
+- The focused tests, complete 28-test regression and Ruff passed. See the [orchestration evidence](evidence/DEI-6/orchestration.md). DEI-69 takes the next execution slot.

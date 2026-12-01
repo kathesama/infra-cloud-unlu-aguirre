@@ -7,7 +7,6 @@ import re
 import unicodedata
 
 from cdke.corpus.index import FIELD_LABELS
-from cdke.retrieval.hybrid import allowed_versions
 
 _QUOTED_TITLE = re.compile(r'["“]([^"”]+)["”]')
 _FIELD_HINTS = {
@@ -15,6 +14,16 @@ _FIELD_HINTS = {
     "dataset_accrualPeriodicity": re.compile(r"\b(?:periodicity|frecuencia|periodicidad)\b"),
     "license_title": re.compile(r"\b(?:licencia|license)\b"),
 }
+
+
+def allowed_versions(corpus_version, delta_version=None):
+    if corpus_version not in {"v0", "v1"}:
+        raise ValueError("Unsupported corpus version")
+    if delta_version is None:
+        return [corpus_version]
+    if not re.fullmatch(rf"{corpus_version}-gap-[0-9a-f]{{12}}", delta_version):
+        raise ValueError("Delta version does not belong to requested corpus")
+    return [corpus_version, delta_version]
 
 
 def normalized(value):

@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import math
-import re
 
 import httpx
 import psycopg
 from psycopg.rows import dict_row
 
 from cdke.embeddings.profile import validate_unit_vector
+from cdke.retrieval.sufficiency import allowed_versions
 
 RESULT_LIMIT = 20
 BRANCH_LIMIT = 80
@@ -46,16 +46,6 @@ ORDER BY signal, rank_score DESC, id
 
 class RetrievalUnavailable(RuntimeError):
     """The embedding or retrieval dependency failed."""
-
-
-def allowed_versions(corpus_version, delta_version=None):
-    if corpus_version not in {"v0", "v1"}:
-        raise ValueError("Unsupported corpus version")
-    if delta_version is None:
-        return [corpus_version]
-    if not re.fullmatch(rf"{corpus_version}-gap-[0-9a-f]{{12}}", delta_version):
-        raise ValueError("Delta version does not belong to requested corpus")
-    return [corpus_version, delta_version]
 
 
 def fuse_rankings(vector_rows, text_rows, *, limit=RESULT_LIMIT, rrf_k=RRF_K):

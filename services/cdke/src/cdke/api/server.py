@@ -1,0 +1,167 @@
+"""Compose the CDKE use case with PostgreSQL, CPU E5, CKAN and the generation gateway."""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import httpx
+import psycopg
+
+from cdke.api.main import create_app
+from cdke.corpus.ckan import CkanClient
+from cdke.corpus.enrichment import enrich_gap
+from cdke.corpus.gaps import PostgresGapStore
+from cdke.embeddings.client import EmbeddingsClient
+from cdke.embeddings.profile import MODEL_ID, REVISION, validate_unit_vector
+from cdke.gateway.client import GatewayClient
+from cdke.orchestration.flow import BackendUnavailable, run_flow
+from cdke.retrieval.budget import MODEL_ALIASES, PromptBudget, load_token_counters
+from cdke.retrieval.hybrid import BRANCH_LIMIT, RESULT_LIMIT, RRF_K, PostgresHybridRetriever
+from cdke.retrieval.sufficiency import extract_field, extract_target, normalized
+
+ROOT = Path("/app")
+CATALOG_SHA256 = "f0e4450e1695121b48863089ac3cac0ab0021018694195d95865ace140805bb2"
+LOGGER = logging.getLogger("uvicorn.error")
+
+
+def delta_index(connection, embedder, version):
+    rows = connection.execute(
+        "SELECT id, content FROM corpus_records WHERE corpus_version=%s AND embedding IS NULL ORDER BY id",
+        (version,),
+    ).fetchall()
+    if not rows:
+        return
+    if len(rows) != 1:
+        raise BackendUnavailable("Unexpected enrichment index size")
+    record_id, content = rows[0]
+    try:
+        vector, = embedder.embed([content], input_type="passage")
+        validate_unit_vector(vector)
+    except (httpx.HTTPError, OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise BackendUnavailable("E5 enrichment dependency unavailable") from exc
+    connection.execute(
+        "UPDATE corpus_records SET embedding=%s::vector WHERE id=%s AND corpus_version=%s AND embedding IS NULL",
+        ("[" + ",".join(str(number) for number in vector) + "]", record_id, version),
+    )
+
+
+def compose_predict(connect, embedder, source, gateway, budget, instructions, threshold):
+    names = {}
+    for row in source.catalog.values():
+        title = normalized(row["title"])
+        names[title] = row["name"] if title not in names else None
+
+    def predict(*, question, corpus_version, model, request_id, evaluation_mode):
+        question_hash = hashlib.sha256(normalized(question).encode()).hexdigest()
+        with connect() as connection:
+            connection.read_only = evaluation_mode
+            gap_store = PostgresGapStore(connection)
+
+            def enrich(*, question, corpus_version):
+                name, field = names.get(extract_target(question)), extract_field(question)
+                if name and field:
+                    return enrich_gap(question=question, source_name=name, source_field=field,
+                                      corpus_version=corpus_version, source_client=source, gap_store=gap_store)
+                gap = gap_store.ensure_gap(question_hash, corpus_version)
+                status = gap_store.abstain(gap["id"])
+                if status == "already_resolved":
+                    return {"outcome": status, "gap_id": gap["id"],
+                            "corpus_version": f"{corpus_version}-gap-{question_hash[:12]}"}
+                return {"outcome": status, "gap_id": gap["id"]}
+
+            # The outer transaction rolls back new gap and index writes on backend or model failure.
+            result = run_flow(
+                question, corpus_version=corpus_version, model=model, request_id=request_id,
+                retriever=PostgresHybridRetriever(connection, embedder), threshold=threshold,
+                enrich=enrich, index_delta=lambda version: delta_index(connection, embedder, version),
+                generate=gateway.generate, budget=budget, instructions=instructions,
+                allow_enrichment=not evaluation_mode,
+            )
+            if not evaluation_mode:
+                connection.execute(
+                    "INSERT INTO request_events (request_id,question_hash,corpus_version,inference_profile,outcome) "
+                    "VALUES (%s,%s,%s,%s,%s) ON CONFLICT (request_id) DO NOTHING",
+                    (request_id, question_hash, corpus_version, model, result["outcome"]),
+                )
+        event = {"event": "cdke_prediction", "request_id": request_id, "corpus_version": corpus_version,
+                 "model": model, "outcome": result["outcome"]}
+        if result.get("generation"):
+            event["generation"] = result["generation"]
+        LOGGER.info("%s", json.dumps(event, sort_keys=True))
+        return result
+
+    return predict
+
+
+def checked_bytes(path, expected):
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError("CDKE configuration identity differs")
+    return data
+
+
+def credential(env, name):
+    value = Path(env[name]).read_text(encoding="utf-8").strip()
+    if not value:
+        raise ValueError("Empty CDKE credential")
+    return value
+
+
+def build_app():
+    env = os.environ
+    root = Path(env.get("CDKE_ROOT", str(ROOT)))
+    policy = json.loads((root / "evaluation/sufficiency-policy.json").read_bytes())
+    profile_path = root / "models/generation-tokenizers.json"
+    instructions = checked_bytes(root / "prompts/answer-v1.txt", policy["prompt_sha256"]).decode()
+    checked_bytes(profile_path, policy["generation_profile_sha256"])
+    if (
+        (policy["embedding_model_id"], policy["embedding_revision"]) != (MODEL_ID, REVISION)
+        or (policy["retrieval_limit"], policy["branch_limit"], policy["rrf_k"]) != (RESULT_LIMIT, BRANCH_LIMIT, RRF_K)
+        or not 0 <= policy["similarity_threshold"] <= 1
+    ):
+        raise ValueError("Frozen retrieval settings differ")
+
+    model_profiles = json.loads((root / "models/generation-gateway.json").read_bytes())
+    if set(model_profiles) != set(MODEL_ALIASES):
+        raise ValueError("Unexpected generation profiles")
+    database_password = credential(env, "POSTGRES_PASSWORD_FILE")
+    gateway_bearer = credential(env, "GATEWAY_TOKEN_FILE")
+    url = env["GATEWAY_URL"]
+    if urlsplit(url).scheme == "https":
+        access = (credential(env, "ACCESS_ID_FILE"), credential(env, "ACCESS_SECRET_FILE"))
+    elif url == "http://cdke-generation-stub:8080":
+        access = None
+    else:
+        raise ValueError("Gateway must use the authorized HTTPS endpoint or isolated fixture")
+    gateway = GatewayClient(url, gateway_bearer, model_profiles, access=access)
+    source = CkanClient(json.loads(checked_bytes(Path(env["CDKE_CATALOG_FILE"]), CATALOG_SHA256)))
+    budget = PromptBudget(load_token_counters(Path(env["CDKE_TOKENIZER_ROOT"]), profile_path))
+    e5_url = env.get("E5_URL", "http://cdke-e5:8080")
+    embeddings = EmbeddingsClient(e5_url)
+
+    def connect():
+        return psycopg.connect(
+            host=env.get("POSTGRES_HOST", "cdke-postgres"), dbname=env.get("POSTGRES_DB", "cdke"),
+            user=env.get("POSTGRES_USER", "cdke_owner"), password=database_password, connect_timeout=4,
+            options="-c statement_timeout=5000",
+        )
+
+    def ready():
+        try:
+            with connect() as connection:
+                connection.execute("SELECT 1")
+            health = httpx.get(e5_url.rstrip("/") + "/healthz", timeout=3, trust_env=False)
+            return health.status_code == 200 and health.json().get("revision") == REVISION
+        except (psycopg.Error, httpx.HTTPError, OSError, ValueError):
+            return False
+
+    def gap_count():
+        with connect() as connection:
+            return connection.execute("SELECT count(*) FROM knowledge_gaps WHERE status='open'").fetchone()[0]
+
+    predict = compose_predict(connect, embeddings, source, gateway, budget, instructions, policy["similarity_threshold"])
+    return create_app(predict, ready=ready, open_gap_count=gap_count, max_inflight=int(env.get("API_MAX_INFLIGHT", "8")))

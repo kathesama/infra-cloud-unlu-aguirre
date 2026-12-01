@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-8 verified. Hybrid retrieval, calibrated sufficiency and shared context are ready for DEI-6 orchestration.
+Phase: DEI-6 local orchestration verified. DEI-69 CI and isolated k3s validation are next.
 
 ## Train snapshot
 
@@ -12,8 +12,8 @@ Phase: DEI-8 verified. Hybrid retrieval, calibrated sufficiency and shared conte
 | 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs covered by provenance, immutable corpus replay and bounded enrichment checks | Consolidated train QA and CR |
 | 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs covered by the pinned CPU image, GKE indexes and measured sizing | Consolidated train QA and CR |
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs covered by live retrieval, replayed development calibration and dual-tokenizer context checks | Consolidated train QA and CR |
-| 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
-| 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
+| 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs covered through versioned contract, orchestration and transactional outage checks | Consolidated train QA and CR |
+| 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | Candidate API available | Build, hosted CI and local k3s verification |
 | 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
