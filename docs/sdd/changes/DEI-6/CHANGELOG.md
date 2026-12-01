@@ -76,3 +76,14 @@
 
 - Published only the temporary synthetic Cloudflare route with distinct Access apps, service token policies and matching connector audiences. Both credentialed GKE requests reached Cloudflare and returned HTTP 403 with CF-Ray. The Cloudflare Security Events rows for inference and monitoring attributed both rejects to Browser Integrity Check. The overall fixture exited 1.
 - Verified full scoped cleanup. Staged a narrow option for human review in the Cloudflare dashboard. No configuration rule was applied during the diagnostic run. AC-02 outbound edge evidence is partial and AC-03 rotation is pending.
+
+## 2026-12-01T17:52:40Z | Verify the next Cloudflare edge control and clean up
+
+- Applied the approved temporary Browser Integrity Check rule only to the synthetic hostname, fixture paths and client. Observed two HTTP 403 challenge responses from GKE. The matching Cloudflare events reported Security level, Managed Challenge, rule iuam.
+- Verified all temporary runtime resources removed and disabled the scoped rule in the browser. Prepared the same rule with the additional setting for action-time review. Verified the probe locally with four full simulated cases and three failure controls. This local validation does not substitute for the two pending live ACs.
+
+## 2026-12-01T17:58:44Z | Verify DEI-68 Cloudflare egress and Access rotation
+
+- Under the two narrowly scoped, authorized Cloudflare settings, four GKE pods ran 16 HTTPS checks with validated TLS and a Ray header. All ten allowed and six rejected requests matched the expected status and the synthetic origin events. Confirmed both replacement identities succeeded before revoking the old pair, and both old identities were absent from provider inventory and rejected after revocation.
+- Verified cleanup of DNS, Tunnel, two Access applications, four credentials, both namespaces, nine test secret versions and the disposable Docker stack. The temporary configuration rule was removed in the dashboard and the three pre-existing active rules remained.
+- DEI-68 local evidence gate completed. The GitHub candidate exchange and the real gateway rollout keep their later runtime gates. DEI-65 is the next member. No tracker transition occurred.
