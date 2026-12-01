@@ -100,3 +100,10 @@
 - DEI-65 AC-02. Replaced the primary pod and observed the unchanged PVC, PV and fixture digest. Restored the private synthetic archive to a separately initialized release after rejecting the source as a restore target. Both versions, counts and fixture digests matched and the source was unchanged.
 - Captured the original live view. Verified deletion of the temporary restore namespace, disk and local dump, then checked the retained primary and zero remaining fixture rows. The [live receipt](evidence/DEI-65/postgres-gke.md) records evidence identities.
 - DEI-65 AC-03 retains its local RED and GREEN replay proof. The local evidence gate passed. No Jira transition occurred.
+
+## 2026-12-01T18:52:14Z | Complete local DEI-7 corpus and enrichment verification
+
+- DEI-7 AC-01. Verified the retained CKAN manifest and 1,293 records against their hashes and provenance. Recorded the license filter and source boundaries in the source inventory.
+- DEI-7 AC-02. Rebuilt and replayed immutable v0 and v1 in private storage. Both index hashes and counts matched the draft-approved archive. Ambiguous manifest identity and content drift were rejected without changing a frozen version.
+- DEI-7 AC-03. Verified authoritative absence, infrastructure failure, final-mode rejection and replay. An isolated PostgreSQL exercise proved transactional single-row lineage under concurrent requests. Removed that fixture database and the temporary development input copy.
+- All six CDKE local regressions and the scoped lint check passed. See the [CKAN corpus receipt](evidence/DEI-7/ckan-corpus.md). Retained the exact approved SPEC/PLAN identities. The qualified local gate passed and DEI-66 owns live E5 and indexing. No Jira transition occurred.

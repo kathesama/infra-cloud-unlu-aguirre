@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-65 PostgreSQL evidence gate passed on the authorized GKE cluster. DEI-7 is the next member.
+Phase: DEI-65 GKE PostgreSQL and DEI-7 local CKAN evidence gates passed. DEI-66 is the next member.
 
 ## Train snapshot
 
@@ -9,8 +9,8 @@ Phase: DEI-65 PostgreSQL evidence gate passed on the authorized GKE cluster. DEI
 | 1 | [DEI-71](../DEI-71/SPEC.md) | To Do | 3 ACs covered by local inventory and custody review | Consolidated train QA and CR |
 | 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | 4 ACs covered by approved provisioning, live identities, Access rotation and storage evidence | Candidate GitHub OIDC exchange at the later CI and integration gates |
 | 3 | [DEI-65](../DEI-65/SPEC.md) | To Do | 3 ACs covered by GKE StatefulSet, isolated restore and local replay checks | Consolidated train QA and CR |
-| 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs, Not Covered | Approved local CKAN port and reproducibility checks |
-| 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
+| 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs covered by provenance, immutable corpus replay and bounded enrichment checks | Consolidated train QA and CR |
+| 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs, Not Covered | Prepare CPU E5 and verify GKE runtime under its scoped authorization |
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
 | 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
@@ -69,4 +69,6 @@ Terraform reconciliation passed with no changes proposed against all 25 live res
 
 The [live PostgreSQL receipt](evidence/DEI-65/postgres-gke.md) covers AC-01 and AC-02 on GKE. The original screenshot was captured before teardown and remains outside the public repository. The source StatefulSet and its 10 GiB PVC remain available. The isolated restore release, disk and namespace are gone, along with the synthetic rows and local dump. AC-03 remains covered by the [local replay check](evidence/DEI-65/postgres-local.md).
 
-DEI-7 follows with the archived CKAN source, the sealed development identity and the existing persistence baseline.
+## DEI-7 corpus verified
+
+The [DEI-7 receipt](evidence/DEI-7/ckan-corpus.md) records the verified 1,293-record CKAN source snapshot, 667 v0 chunks, 2,659 v1 chunks and the repeatable enrichment checks. The approved manifests bind the archived source and development input. Both output versions await the E5 GKE index build in DEI-66. Raw inputs and outputs remain in private custody.
