@@ -71,3 +71,8 @@
 - Katherine authorized the isolated runtime fixtures and a temporary Cloudflare Access test. Four private-cluster pods under separate Workload Identity accounts ran 27 permission and integrity checks. Observed seven expected HTTP 200 responses and 20 expected HTTP 403 denials. This covers live Secret Manager separation for AC-02 and the bucket permissions for AC-04.
 - Verified cleanup of both namespaces, five synthetic secret versions and one fixture object generation. The bucket's standard seven-day soft-delete policy retains the deleted synthetic file temporarily. Kept the existing Terraform resources and public planning bundle.
 - AC-02 Cloudflare HTTPS and AC-03 Access rotation remain pending. The temporary spike hostname was withdrawn after DEI-63, and an active scoped operator token was unavailable. The OIDC candidate workflow exchange remains a later CI and integration observation.
+
+## 2026-12-01T17:35:05Z | Diagnose DEI-68 Cloudflare edge rejection
+
+- Published only the temporary synthetic Cloudflare route with distinct Access apps, service token policies and matching connector audiences. Both credentialed GKE requests reached Cloudflare and returned HTTP 403 with CF-Ray. The Cloudflare Security Events rows for inference and monitoring attributed both rejects to Browser Integrity Check. The overall fixture exited 1.
+- Verified full scoped cleanup. Staged a narrow option for human review in the Cloudflare dashboard. No configuration rule was applied during the diagnostic run. AC-02 outbound edge evidence is partial and AC-03 rotation is pending.

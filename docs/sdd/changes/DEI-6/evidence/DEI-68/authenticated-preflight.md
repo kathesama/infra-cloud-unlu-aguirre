@@ -77,3 +77,9 @@ Codex ran four one-shot Python 3.12 pods in the authorized private-node cluster 
 All 27 expected results matched. The runner verified both test namespaces absent, all five synthetic versions destroyed and the fixture generation absent from live and archived object listings. The bucket's configured seven-day soft-delete policy retained one soft-deleted synthetic object. All tests used disposable values. The approved cluster, secret containers and evidence bucket remained in service.
 
 AC-04 is covered by the live permissions, versioning and cleanup receipt. AC-02 still needs the authorized GKE-to-Cloudflare HTTPS proof. AC-03 still needs the temporary Access route and credential rotation.
+
+### Initial Cloudflare transport fixture
+
+On 2026-12-01 from 17:27:42 UTC through 17:30:15 UTC, Codex brought up the DEI-63 CPU-only stub, a dedicated outbound tunnel, two scoped Access apps and service tokens, and the exact proxied hostname. The connector configuration required a separate JWT audience for inference and monitoring. The local fixture published zero ports. The two authorized GKE probes reached the Cloudflare edge over TLS and received HTTP 403 with CF-Ray. Cloudflare Security Events matched both routes at 14:29 local time and reported Browser Integrity Check with action Block. Access credential validity and rotation were not demonstrated by these responses.
+
+The fixture runner exited 1 and verified cleanup of all test DNS, Access apps, service credentials, tunnel, Docker resources, GKE namespaces and test secret versions. The planned retry requires an explicitly approved narrow Configuration Rule for the synthetic hostname, the four fixture paths and the probe client. The rule would change only Browser Integrity Check on matching requests. [Cloudflare configuration rule settings](https://developers.cloudflare.com/rules/configuration-rules/settings/#browser-integrity-check)
