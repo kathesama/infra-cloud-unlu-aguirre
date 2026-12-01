@@ -151,3 +151,9 @@
 - Applied and read back the separately authorized, time-bound metadata access for Terraform. Full refresh and the Helm rollout passed through the exact GitHub OIDC deployment. Direct Kubernetes read-back verified the application digest and private Service.
 - Published the real proxied route after verifying application readiness and separate per-route Access audiences. Confirmed the Cloudflare browser challenge from the authorized GKE caller and local monitoring client. The existing route authentication remains enforced.
 - Verified from the deployed API one expected abstention and no durable state for the correlated infrastructure error. See the [DEI-64 rollout observations](evidence/DEI-64/rollout.md).
+
+
+## 2026-12-01 | Activate the approved Cloudflare header filter and diagnose the remaining challenge
+
+- Deployed and verified the exact host, method, path and header-scoped rule. Both the valid GKE request and its controls still received Cloudflare browser challenges. The matching security event reported iuam.
+- Verified the existing single reserved GKE NAT egress address through Google Cloud. The source address remains private and the proposed source-based rule is pending authorization.

@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-64 integration in progress. The hosted Terraform and Helm rollout is verified. Cloudflare challenges the authenticated gateway requests.
+Phase: DEI-64 integration in progress. The hosted Terraform and Helm rollout is verified. Cloudflare still challenges the GKE caller with the activated header-scoped rule.
 
 ## Train snapshot
 
