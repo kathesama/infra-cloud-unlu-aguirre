@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from jinja2 import Environment
 
 from cdke.api.main import create_app
 
@@ -14,6 +15,7 @@ def fixture(**params):
     }
 
 
+assert Environment().from_string("{{ message }}").render(message="fixture") == "fixture"
 app = create_app(fixture)
 assert app.openapi() == json.loads(Path("/app/openapi.yaml").read_bytes())
 with TestClient(app) as client:

@@ -135,6 +135,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
+      - name: Pull pinned PostgreSQL fixture
+        run: docker pull pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
       - name: CDKE regression
         run: uv run --python 3.12 --with-requirements services/cdke/requirements-api.txt --with pytest==8.3.4 python -B -m pytest services/cdke/tests -q -p no:cacheprovider
       - name: Build the CDKE API image
