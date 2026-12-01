@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-66 CPU E5 and both index builds verified locally. Live GKE verification is in progress.
+Phase: DEI-66 CPU E5, corpus indexes and resource sizing verified in GKE. DEI-8 is the next member.
 
 ## Train snapshot
 
@@ -10,8 +10,8 @@ Phase: DEI-66 CPU E5 and both index builds verified locally. Live GKE verificati
 | 2 | [DEI-68](../DEI-68/SPEC.md) | To Do | 4 ACs covered by approved provisioning, live identities, Access rotation and storage evidence | Candidate GitHub OIDC exchange at the later CI and integration gates |
 | 3 | [DEI-65](../DEI-65/SPEC.md) | To Do | 3 ACs covered by GKE StatefulSet, isolated restore and local replay checks | Consolidated train QA and CR |
 | 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs covered by provenance, immutable corpus replay and bounded enrichment checks | Consolidated train QA and CR |
-| 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | AC-01 local checks passed. AC-02 and AC-03 local rehearsal only | Verify scheduled E5, both jobs and sizing on GKE |
-| 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs, Not Covered | Plan approval and member admission |
+| 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs covered by the pinned CPU image, GKE indexes and measured sizing | Consolidated train QA and CR |
+| 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs, Not Covered | Port retrieval and calibrate on sealed development input |
 | 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
@@ -72,3 +72,7 @@ The [live PostgreSQL receipt](evidence/DEI-65/postgres-gke.md) covers AC-01 and 
 ## DEI-7 corpus verified
 
 The [DEI-7 receipt](evidence/DEI-7/ckan-corpus.md) records the verified 1,293-record CKAN source snapshot, 667 v0 chunks, 2,659 v1 chunks and the repeatable enrichment checks. The approved manifests bind the archived source and development input. Both output versions await the E5 GKE index build in DEI-66. Raw inputs and outputs remain in private custody.
+
+## DEI-66 E5 and GKE indexes verified
+
+The [E5 runtime evidence](evidence/DEI-66/e5-gke.md) verifies the internal CPU Deployment, both pinned corpus versions and two development samples. GKE retains the verified v0/v1 indexes and E5. The original capture remains in private custody and both temporary index Jobs and Secrets were removed. The accepted Helm configuration uses a 1,280 MiB memory request and a 2 GiB limit. DEI-8 follows with the available E5 query and PostgreSQL retrieval inputs.

@@ -112,3 +112,9 @@
 
 - DEI-66 AC-01. Observed the archived prefix and pin failures followed by eight passes on the identical focused test file. Built and validated the offline non-root CPU image against all pinned model artifacts. Helm lint and both index Job variants rendered successfully.
 - DEI-66 AC-02 and AC-03. Reproduced both corpus counts with real E5, exercised PostgreSQL replay and captured a local synthetic smoke measurement. See the [local receipt](evidence/DEI-66/e5-local.md). GKE index and sizing evidence are pending.
+
+## 2026-12-01T19:39:28Z | Verify DEI-66 indexes and E5 sizing on GKE
+
+- DEI-66 AC-01 and AC-02. Deployed the pinned internal E5 CPU image in the existing GKE cluster and verified both sealed index Jobs. The PostgreSQL pod and PVC were preserved. Observed 667 v0 and 2,659 v1 vector and lexical rows. The earlier withdrawn generation link remained absent during query and index checks.
+- DEI-66 AC-03. Recorded two warm sets of 24 development queries and measured service RSS and container memory. Set the E5 memory request to 1,280 MiB, retained the 2 GiB limit and verified the new deployment and preserved index counts.
+- Archived the original live capture in private custody and verified both temporary Jobs and their payload Secrets were removed. The [GKE evidence](evidence/DEI-66/e5-gke.md) records observations and the sizing decision. DEI-66 passed the local evidence gate. No Jira transition occurred.
