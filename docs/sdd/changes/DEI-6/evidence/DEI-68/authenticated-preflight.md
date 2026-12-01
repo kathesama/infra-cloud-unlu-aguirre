@@ -62,3 +62,18 @@ The unrestricted recovery preview also proposed updating the legacy GKE `private
 At 2026-12-01T13:45:55Z, the Codex execution operator reproduced the ordering defect locally with Terraform 1.16.5. The dependency graph had no path from either of the two Workload Identity IAM resource declarations to the GKE cluster. Against the live 25-resource state, the baseline read-only plan returned detailed exit 2 and proposed one update to the legacy private endpoint attribute. The pinned 6.40.0 provider derives this attribute from the public endpoint setting. The explicit DNS endpoint and disabled IP endpoints were already verified.
 
 Added direct GKE dependencies for both sets of IAM bindings. Ignored changes only on the derived legacy attribute. The unchanged graph assertion passed for both resources. Fresh format and schema validation passed, and the unrestricted read-only plan returned detailed exit 0 against all 25 addresses. Its planned values retained private workers, DNS access and disabled IP endpoints. No provider resource was written during reconciliation. Candidate main.tf SHA-256: 29099004a117ac27495510153bc7bf39b0856e43fb05d08f4f95bdc4496ba1e6.
+
+### Live GKE workload identity and storage fixtures
+
+Codex ran four one-shot Python 3.12 pods in the authorized private-node cluster from 2026-12-01T14:58:44Z through 2026-12-01T14:59:54Z. The GKE DNS control plane admitted each pod under its dedicated Kubernetes service account. The probes used GKE workload identity from the pod metadata server. Overall runtime check and cleanup exited 0. Probe SHA-256 was 7be36b085bae53b157895970f4a1f1aa75b7ae0c4db389a9d5d87f050c741543 and the OCI image was docker.io/library/python@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89.
+
+| Scope | Observed outcome |
+|---|---|
+| FastAPI service account | HTTP 200 and matching synthetic bytes on its three Secret Manager versions, HTTP 403 on both monitoring versions and bucket upload. |
+| Prometheus service account | HTTP 200 and matching synthetic bytes on its two versions, HTTP 403 on the three inference versions and bucket upload. |
+| Evaluation writer | HTTP 403 on all five secret versions. HTTP 200 for create-if-absent. HTTP 403 for read, unconditional overwrite and delete on the exact fixture object. |
+| Evaluation reader | HTTP 403 on all five secret versions. HTTP 200 for the writer's object and an exact content match to the original fixture after the denied mutations. |
+
+All 27 expected results matched. The runner verified both test namespaces absent, all five synthetic versions destroyed and the fixture generation absent from live and archived object listings. The bucket's configured seven-day soft-delete policy retained one soft-deleted synthetic object. All tests used disposable values. The approved cluster, secret containers and evidence bucket remained in service.
+
+AC-04 is covered by the live permissions, versioning and cleanup receipt. AC-02 still needs the authorized GKE-to-Cloudflare HTTPS proof. AC-03 still needs the temporary Access route and credential rotation.

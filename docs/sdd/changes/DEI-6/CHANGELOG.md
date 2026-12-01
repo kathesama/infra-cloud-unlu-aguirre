@@ -65,3 +65,9 @@
 - RED: Terraform 1.16.5 graph check from the original root exited 1 because neither workload IAM binding depended on the GKE cluster. An unrestricted provider-backed read-only plan returned detailed exit 2 for the derived legacy endpoint attribute.
 - GREEN: The same assertions passed after ordering the IAM resources behind cluster creation. Isolated format and provider schema validation passed. The fresh read-only plan returned detailed exit 0, retained all 25 resources and kept the DNS endpoint enabled, IP endpoints disabled and nodes private.
 - Kept deployed resources read-only, and preserved the approved SPEC and PLAN. DEI-68 runtime matrix still needs separately scoped fixture and Access operations.
+
+## 2026-12-01T15:01:26Z | Verify DEI-68 workload identity and Cloud Storage from GKE
+
+- Katherine authorized the isolated runtime fixtures and a temporary Cloudflare Access test. Four private-cluster pods under separate Workload Identity accounts ran 27 permission and integrity checks. Observed seven expected HTTP 200 responses and 20 expected HTTP 403 denials. This covers live Secret Manager separation for AC-02 and the bucket permissions for AC-04.
+- Verified cleanup of both namespaces, five synthetic secret versions and one fixture object generation. The bucket's standard seven-day soft-delete policy retains the deleted synthetic file temporarily. Kept the existing Terraform resources and public planning bundle.
+- AC-02 Cloudflare HTTPS and AC-03 Access rotation remain pending. The temporary spike hostname was withdrawn after DEI-63, and an active scoped operator token was unavailable. The OIDC candidate workflow exchange remains a later CI and integration observation.
