@@ -1,0 +1,16 @@
+FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258
+WORKDIR /app
+ENV PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false HOME=/tmp
+COPY requirements-api.txt .
+RUN pip install --no-cache-dir -r requirements-api.txt \
+    && groupadd --gid 10001 cdke \
+    && useradd --uid 10001 --gid 10001 --home-dir /tmp --no-create-home --shell /usr/sbin/nologin cdke
+COPY src /app/src
+COPY models /app/models
+COPY prompts /app/prompts
+COPY evaluation /app/evaluation
+COPY openapi.yaml /app/openapi.yaml
+USER 10001:10001
+EXPOSE 8081
+CMD ["python", "-m", "uvicorn", "cdke.api.server:build_app", "--factory", "--host", "0.0.0.0", "--port", "8081", "--workers", "1", "--no-access-log"]

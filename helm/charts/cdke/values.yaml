@@ -39,3 +39,19 @@ indexJob:
     limits:
       cpu: "1"
       memory: 512Mi
+
+api:
+  enabled: false
+  image: ""
+  assetsImage: ""
+  gatewayURL: ""
+  gatewaySecret: ""
+  replicas: 1
+  maxInFlight: 8
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi

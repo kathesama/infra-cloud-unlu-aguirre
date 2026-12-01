@@ -1,0 +1,3 @@
+# UNLu public branch and evidence checklist
+
+Review the exact outgoing branch range before every push, including the candidate CI push. Inspect filenames, complete patches and committed evidence. Verify local paths, IPs, credentials and secret-bearing headers, raw request bodies, development payloads and sealed final queries are absent from published material. Inspect candidate workflow inputs, artifact definitions and log-producing commands. Run the scoped secret scan and record the revision and disposition before publishing. Use the active pull request template for the consolidated independent QA and code review.
