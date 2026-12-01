@@ -157,3 +157,16 @@
 
 - Deployed and verified the exact host, method, path and header-scoped rule. Both the valid GKE request and its controls still received Cloudflare browser challenges. The matching security event reported iuam.
 - Verified the existing single reserved GKE NAT egress address through Google Cloud. The source address remains private and the proposed source-based rule is pending authorization.
+
+
+## 2026-12-01 | Correct the DEI-64 Cloudflare header-case predicate
+
+- Isolated the cause with two HTTP/1.1 requests from the same GKE pod and corrected only the case comparison in the existing rule. Both header spellings now work with valid credentials. Access and the bearer rejection controls still pass.
+- The real gateway health, models and metrics passed. The subsequent generation timeout is recorded separately. See the [DEI-64 rollout observations](evidence/DEI-64/rollout.md#confirmed-header-casing-defect-and-same-scope-correction).
+
+
+## 2026-12-01 | Verify real cited generation and tunnel recovery in GKE
+
+- Passed the indexed development question with a verified citation after the Cloudflare rule correction. The live CKAN source checks recorded errors, timeouts and unavailable catalog entries for the separate enrichment case.
+- Paused and restored the dedicated connector, observed the typed infrastructure error and the circuit breaker, and verified successful cited generation after recovery. The read-only PostgreSQL check confirmed zero failed request events and zero gaps from the outage test.
+- The controlled Helm rollout and rollback both returned successful cited responses. The original PostgreSQL PVC stayed bound and the application returned to its reviewed settings.
