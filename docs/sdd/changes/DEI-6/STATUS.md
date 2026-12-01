@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-6 local orchestration verified. DEI-69 CI and isolated k3s validation are next.
+Phase: DEI-69 hosted CI and isolated k3s verified. DEI-64 cloud rollout and real gateway scope are the next gate.
 
 ## Train snapshot
 
@@ -13,8 +13,8 @@ Phase: DEI-6 local orchestration verified. DEI-69 CI and isolated k3s validation
 | 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs covered by the pinned CPU image, GKE indexes and measured sizing | Consolidated train QA and CR |
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs covered by live retrieval, replayed development calibration and dual-tokenizer context checks | Consolidated train QA and CR |
 | 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs covered through versioned contract, orchestration and transactional outage checks | Consolidated train QA and CR |
-| 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | Candidate API available | Build, hosted CI and local k3s verification |
-| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
+| 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | Candidate hosted CI, publication review, and k3s rollout/rollback verified | Consolidated review and default-branch dispatch after merge |
+| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | k3s prerequisite verified | Authorized GKE rollout, real Tunnel/Access and failure drill |
 | 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | 4 ACs, Not Covered | Plan approval and member admission |
 | 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
 | 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | 2 ACs, Not Covered | Plan approval and member admission |
@@ -80,3 +80,7 @@ The [E5 runtime evidence](evidence/DEI-66/e5-gke.md) verifies the internal CPU D
 ## DEI-8 retrieval and context verified
 
 The [DEI-8 development receipt](evidence/DEI-8/retrieval-development.md) records the identical read-only GKE replays, the 0.852 threshold, 16 correct v1 acceptances, eight v1 abstentions and the expected v0 evidence limitation. Both pinned chat templates fit the shared cited record and output reserve. The next member is DEI-6 orchestration.
+
+## DEI-69 CI and local Kubernetes verified
+
+[Hosted CI and k3s evidence](evidence/DEI-69/ci-and-k3s.md) records a successful feature-branch CI run with all expected coursework jobs, the CDKE regression and smoke, a cited query before and after Helm rollback, and verified cleanup. The rehearsed code and images are ready for the separately scoped DEI-64 runtime.

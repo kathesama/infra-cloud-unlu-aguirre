@@ -131,3 +131,10 @@
 - Added the dedicated FastAPI/OpenAPI contract, pinned generation transport and transaction-bounded retrieval, enrichment, indexing and one reevaluation.
 - Verified typed capacity, context and infrastructure handling, correlation and citation validation. The database fixture proved the absence of new knowledge-gap state after a generation outage and the read-only frozen boundary.
 - The focused tests, complete 28-test regression and Ruff passed. See the [orchestration evidence](evidence/DEI-6/orchestration.md). DEI-69 takes the next execution slot.
+
+## 2026-12-01T20:23:35Z | Verify DEI-69 hosted CI and isolated k3s rollback
+
+- Validated all local CDKE tests and both pinned tokenizer templates in the Linux image. Published only the reviewed candidate branch for validation. The actual hosted CDKE job and all existing coursework test and build jobs passed.
+- Verified hygiene of all 18 outgoing commits and inspected the hosted log and artifact records. The candidate CI push was credential-free and the cloud deploy job was not run by it.
+- The isolated k3s chart obtained a citation with the real local CPU E5 and PostgreSQL and the synthetic generation stub. Helm rollback preserved the PVC and restored the expected API settings and cited response. Removed the test cluster and verified deletion.
+- Recorded the [DEI-69 evidence](evidence/DEI-69/ci-and-k3s.md). The GKE application and real Cloudflare route are the DEI-64 execution boundary.
