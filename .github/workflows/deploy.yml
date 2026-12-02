@@ -19,6 +19,17 @@ name: deploy
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: "Deployment target. CDKE requires its reviewed cloud scope."
+        type: choice
+        default: coursework
+        options: [coursework, cdke]
+      cdke_api_digest:
+        description: "Reviewed CDKE API registry digest, required for the CDKE target."
+        type: string
+      cdke_assets_digest:
+        description: "Reviewed CDKE assets registry digest, required for the CDKE target."
+        type: string
       env:
         description: "Terraform env (dev or prod)"
         required: true
@@ -27,7 +38,7 @@ on:
         options: [dev, prod]
       image_tag:
         description: "Image tag pushed by ci.yml: the full git sha or vX.Y.Z (never latest)"
-        required: true
+        required: false
         type: string
       charts:
         description: "Charts to deploy (space separated, those missing in helm/charts are skipped). Default: servicio-patron."
@@ -40,7 +51,6 @@ permissions:
   id-token: write
 
 env:
-  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
   REGION: ${{ vars.GCP_REGION || 'us-central1' }}
   ZONE: ${{ vars.GCP_ZONE || 'us-central1-a' }}
   AR_REPO: ${{ vars.AR_REPOSITORY || 'infra-cloud-template' }}
@@ -49,7 +59,10 @@ env:
 
 jobs:
   terraform:
+    if: inputs.target != 'cdke'
     runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
     environment: ${{ inputs.env }} # manual-approval gate (if your plan allows it)
     defaults:
       run:
@@ -92,6 +105,8 @@ jobs:
   helm:
     needs: terraform
     runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
     environment: ${{ inputs.env }}
     steps:
       - uses: actions/checkout@v4
@@ -124,3 +139,112 @@ jobs:
               --wait --timeout 5m
           done
           kubectl get pods,svc,hpa,pvc
+
+
+  cdke:
+    if: inputs.target == 'cdke'
+    runs-on: ubuntu-latest
+    environment: cdke-dev
+    timeout-minutes: 25
+    env:
+      CDKE_API_DIGEST: ${{ inputs.cdke_api_digest }}
+      CDKE_ASSETS_DIGEST: ${{ inputs.cdke_assets_digest }}
+      CDKE_GATEWAY_URL: ${{ vars.CDKE_GATEWAY_URL }}
+      CDKE_TFVARS_JSON: ${{ secrets.CDKE_TFVARS_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the scoped CDKE inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          project=$(jq -er '.project_id' <<< "$CDKE_TFVARS_JSON")
+          number=$(jq -er '.project_number | tostring' <<< "$CDKE_TFVARS_JSON")
+          deploy_account=$(jq -er '.deploy_service_account' <<< "$CDKE_TFVARS_JSON")
+          [[ "$project" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]
+          [[ "$number" =~ ^[0-9]+$ ]]
+          [[ "$deploy_account" =~ ^[a-z][a-z0-9-]+@([a-z0-9-]+)[.]iam[.]gserviceaccount[.]com$ ]]
+          [[ "${BASH_REMATCH[1]}" == "$project" ]]
+          [[ "$(jq -er '.region' <<< "$CDKE_TFVARS_JSON")" == "$REGION" && "$REGION" == us-central1 ]]
+          [[ "$(jq -er '.zone' <<< "$CDKE_TFVARS_JSON")" == "$ZONE" && "$ZONE" == us-central1-a ]]
+          state_bucket="$project-tfstate"
+          provider="projects/$number/locations/global/workloadIdentityPools/github-pool/providers/github-provider"
+          printf '::add-mask::%s\n' "$provider" "$deploy_account" "$state_bucket" "$project" "$number"
+          {
+            printf 'PROJECT_ID=%s\n' "$project"
+            printf 'CDKE_DEPLOY_SERVICE_ACCOUNT=%s\n' "$deploy_account"
+            printf 'CDKE_TFSTATE_BUCKET=%s\n' "$state_bucket"
+            printf 'CDKE_WIF_PROVIDER=%s\n' "$provider"
+          } >> "$GITHUB_ENV"
+          [[ "$CDKE_API_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$CDKE_ASSETS_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$CDKE_GATEWAY_URL" == "https://cdke-api.kathesama.ar" ]]
+          [[ -n "$CDKE_TFVARS_JSON" ]]
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.CDKE_WIF_PROVIDER }}
+          service_account: ${{ env.CDKE_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+        with:
+          install_components: gke-gcloud-auth-plugin
+      - uses: hashicorp/setup-terraform@v3
+      - uses: azure/setup-helm@v4
+      - name: Verify existing Terraform state has no drift
+        working-directory: terraform/envs/cdke-dev
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          inputs=$(mktemp -p "$RUNNER_TEMP" cdke-vars-XXXXXXXX.tfvars.json)
+          diagnostics=$(mktemp -p "$RUNNER_TEMP" cdke-plan-XXXXXXXX)
+          trap 'rm -f "$inputs" "$diagnostics"' EXIT
+          printf '%s' "$CDKE_TFVARS_JSON" > "$inputs"
+          report_terraform_failure() {
+            category=execution
+            if grep -Eiq 'invalid_grant|Error exchanging|Error getting credentials' "$diagnostics"; then
+              category=identity-exchange
+            elif grep -Eiq 'permission.denied|forbidden|403|not authorized' "$diagnostics"; then
+              category=access
+            elif grep -Eiq 'Error acquiring the state lock' "$diagnostics"; then
+              category=state-lock
+            elif grep -Eiq 'Error: Invalid value for input variable|Unsupported Terraform Core version|Error: Required plugins' "$diagnostics"; then
+              category=configuration
+            fi
+            echo "::error::CDKE Terraform access category: $category during $1."
+            grep -Eo '(secretmanager|resourcemanager|storage|iam|compute|container|artifactregistry)[.][a-zA-Z]+[.][a-zA-Z]+' "$diagnostics" |
+              grep -Ev '[.]googleapis[.]com$' | sort -u | head -10 |
+              sed 's/^/Referenced provider permission: /' || true
+          }
+          if ! terraform init -input=false -backend-config="bucket=$CDKE_TFSTATE_BUCKET" > "$diagnostics" 2>&1; then
+            report_terraform_failure backend-init
+            exit 1
+          fi
+          set +e
+          terraform plan -input=false -detailed-exitcode -var-file="$inputs" > "$diagnostics" 2>&1
+          result=$?
+          set -e
+          if [[ "$result" -ne 0 ]]; then
+            echo "::error::CDKE Terraform drift or error (exit $result); review the existing approved state before deploying."
+            if [[ "$result" -eq 1 ]]; then
+              report_terraform_failure full-refresh-plan
+            fi
+            exit 1
+          fi
+          echo "Existing Terraform state verified."
+      - name: Roll out the reviewed CDKE image by digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          export KUBECONFIG="$RUNNER_TEMP/cdke-kubeconfig"
+          diagnostics=$(mktemp -p "$RUNNER_TEMP" cdke-helm-XXXXXXXX)
+          trap 'rm -f "$KUBECONFIG" "$diagnostics"' EXIT
+          registry="$REGION-docker.pkg.dev/$PROJECT_ID/cdke-dev"
+          gcloud container clusters get-credentials cdke-dev-gke --project="$PROJECT_ID" --zone="$ZONE" --dns-endpoint > "$diagnostics" 2>&1
+          helm upgrade cdke helm/charts/cdke --namespace cdke --reset-then-reuse-values \
+            --set api.enabled=true \
+            --set-string "api.image=$registry/cdke-api@$CDKE_API_DIGEST" \
+            --set-string "api.assetsImage=$registry/cdke-assets@$CDKE_ASSETS_DIGEST" \
+            --set-string "api.gatewayURL=$CDKE_GATEWAY_URL" \
+            --set-string "api.gcpProjectId=$PROJECT_ID" \
+            --atomic --timeout 8m > "$diagnostics" 2>&1
+          kubectl -n cdke rollout status deployment/cdke-api --timeout=120s > "$diagnostics" 2>&1
+          echo "CDKE rollout ready at $CDKE_API_DIGEST."

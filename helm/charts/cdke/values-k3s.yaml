@@ -1,0 +1,4 @@
+postgres:
+  persistence:
+    storageClass: local-path
+    size: 2Gi

@@ -1,0 +1,195 @@
+{
+  "uid": "cdke-observability",
+  "title": "CDKE observability",
+  "schemaVersion": 39,
+  "editable": false,
+  "refresh": "15s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "request_id",
+        "label": "Request ID",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      },
+      {
+        "name": "outcome",
+        "label": "Outcome",
+        "type": "custom",
+        "query": "answered,abstained,validation,capacity,model_output,infrastructure,internal",
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Request events",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "cdke-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{namespace=\"cdke\",app=\"cdke-api\"} | json | request_id = ${request_id:doublequote}",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "sortOrder": "Ascending",
+        "enableLogDetails": true
+      }
+    },
+    {
+      "id": 2,
+      "title": "Selected request duration",
+      "type": "table",
+      "datasource": {
+        "type": "loki",
+        "uid": "cdke-loki"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time({namespace=\"cdke\",app=\"cdke-api\"} | json | request_id = ${request_id:doublequote} | event=\"cdke_response\" | unwrap duration_seconds | __error__=\"\" [$__range])",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "links": [
+            {
+              "title": "Open metrics for this outcome",
+              "url": "/d/cdke-observability/cdke-observability?viewPanel=3&from=${__from}&to=${__to}&var-outcome=${__data.fields.outcome}"
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Mean API latency by outcome",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cdke-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (rate(cdke_api_request_duration_seconds_sum{job=\"cdke_api\",outcome=~\"${outcome:regex}\"}[2m])) / sum by (outcome) (rate(cdke_api_request_duration_seconds_count{job=\"cdke_api\",outcome=~\"${outcome:regex}\"}[2m]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "API requests in flight and open gaps",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cdke-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(cdke_api_inflight{job=\"cdke_api\"})",
+          "legendFormat": "In flight"
+        },
+        {
+          "refId": "B",
+          "expr": "max(cdke_open_gaps{job=\"cdke_api\"})",
+          "legendFormat": "Open gaps"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Gateway and application readiness",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cdke-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"cdke_gateway\"}",
+          "legendFormat": "Protected metrics scrape"
+        },
+        {
+          "refId": "B",
+          "expr": "cdke_gateway_runtime_available{job=\"cdke_gateway\"}",
+          "legendFormat": "GPU runtime"
+        },
+        {
+          "refId": "C",
+          "expr": "min(cdke_api_backend_ready{job=\"cdke_api\"})",
+          "legendFormat": "PostgreSQL and E5"
+        }
+      ]
+    }
+  ]
+}

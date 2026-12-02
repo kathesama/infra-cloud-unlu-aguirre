@@ -1,0 +1,39 @@
+{{- if and .Values.api.enabled (dig "autoscaling" "enabled" false .Values.api) }}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: cdke-api
+  labels:
+    app.kubernetes.io/name: cdke-api
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: cdke-api
+  pollingInterval: 10
+  minReplicaCount: 1
+  maxReplicaCount: 3
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 15
+        scaleDown:
+          stabilizationWindowSeconds: 60
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 30
+  triggers:
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: http://cdke-prometheus.observability.svc.cluster.local:9090
+        query: 'sum(cdke_api_inflight{job="cdke_api"} and on(instance) (up{job="cdke_api"} == 1))'
+        threshold: "2"
+        ignoreNullValues: "false"
+{{- end }}

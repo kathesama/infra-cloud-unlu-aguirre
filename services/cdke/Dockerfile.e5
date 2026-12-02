@@ -1,0 +1,19 @@
+FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258
+
+WORKDIR /app
+ENV PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false \
+    OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 HOME=/tmp
+RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0+cpu' \
+    && python -m pip install --no-cache-dir 'transformers==4.57.3' 'fastapi==0.115.5' 'uvicorn==0.33.0' \
+       'httpx==0.28.0' 'psycopg[binary]==3.3.3' 'sentencepiece==0.2.1'
+COPY src /app/src
+COPY corpus/manifests /app/corpus/manifests
+COPY models/embedding-manifest.json /app/models/embedding-manifest.json
+COPY --from=e5model config.json model.safetensors tokenizer.json tokenizer_config.json \
+    special_tokens_map.json sentencepiece.bpe.model README.md /opt/e5/
+RUN groupadd --gid 10001 cdke \
+    && useradd --uid 10001 --gid 10001 --home-dir /tmp --no-create-home --shell /usr/sbin/nologin cdke
+USER 10001:10001
+EXPOSE 8080
+CMD ["python", "-m", "uvicorn", "cdke.embeddings.api:load_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--no-access-log"]

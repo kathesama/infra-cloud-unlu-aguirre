@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 15s
+  scrape_timeout: 8s
+  evaluation_interval: 15s
+rule_files:
+  - /etc/cdke-prometheus/alerts.yml
+scrape_configs:
+  - job_name: cdke_api
+    metrics_path: /metrics
+    follow_redirects: false
+    sample_limit: 200
+    dns_sd_configs:
+      - names: [cdke-api-metrics.cdke.svc.cluster.local]
+        type: A
+        port: 8081
+        refresh_interval: 15s
+  - job_name: cdke_gateway
+    scheme: https
+    metrics_path: /metrics
+    follow_redirects: false
+    sample_limit: 200
+    static_configs:
+      - targets: [cdke-api.kathesama.ar]
+    http_headers:
+      CF-Access-Client-Id:
+        files: [/run/monitoring/access-id]
+      CF-Access-Client-Secret:
+        files: [/run/monitoring/access-secret]

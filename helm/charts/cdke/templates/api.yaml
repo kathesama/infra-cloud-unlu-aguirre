@@ -1,0 +1,204 @@
+{{- if .Values.api.enabled }}
+{{- $api := .Values.api }}
+{{- $fixture := eq $api.gatewayURL "http://cdke-generation-stub:8080" }}
+{{- if not $fixture }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cdke-gateway-credential-loader
+data:
+  access_credentials.py: |
+{{ .Files.Get "files/access_credentials.py" | indent 4 }}
+---
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cdke-api
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cdke-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: cdke-api
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cdke-api
+spec:
+  {{- if not (dig "autoscaling" "enabled" false $api) }}
+  replicas: {{ $api.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cdke-api
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cdke-api
+        app.kubernetes.io/instance: {{ .Release.Name }}
+      {{- if not $fixture }}
+      annotations:
+        cdke.kathesama.ar/credential-loader: {{ .Files.Get "files/access_credentials.py" | sha256sum | quote }}
+      {{- end }}
+    spec:
+      serviceAccountName: cdke-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: runtime-assets
+          image: {{ required "api.assetsImage is required" $api.assetsImage | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-ec", "cp -R /assets/. /runtime/"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: runtime-assets
+              mountPath: /runtime
+        {{- if not $fixture }}
+        - name: gateway-credentials
+          image: {{ $api.image | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-IB", "/opt/gateway/access_credentials.py"]
+          env:
+            - name: CDKE_GCP_PROJECT
+              value: {{ required "api.gcpProjectId is required for workload identity" $api.gcpProjectId | quote }}
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: gateway-credential-loader
+              mountPath: /opt/gateway
+              readOnly: true
+            - name: generation
+              mountPath: /run/generation
+        {{- end }}
+      containers:
+        - name: api
+          image: {{ required "api.image is required" $api.image | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /healthz?ready=true
+              port: http
+            timeoutSeconds: 8
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            failureThreshold: 45
+            periodSeconds: 4
+          env:
+            - name: POSTGRES_DB
+              value: {{ .Values.postgres.database | quote }}
+            - name: POSTGRES_USER
+              value: cdke_app
+            - name: POSTGRES_PASSWORD_FILE
+              value: /run/postgres/password
+            - name: POSTGRES_EVAL_V0_PASSWORD_FILE
+              value: /run/postgres/eval-v0
+            - name: POSTGRES_EVAL_V1_PASSWORD_FILE
+              value: /run/postgres/eval-v1
+            - name: GATEWAY_URL
+              value: {{ required "api.gatewayURL is required" $api.gatewayURL | quote }}
+            - name: GATEWAY_TOKEN_FILE
+              value: /run/generation/bearer
+            {{- if not $fixture }}
+            - name: ACCESS_ID_FILE
+              value: /run/generation/access-id
+            - name: ACCESS_SECRET_FILE
+              value: /run/generation/access-secret
+            {{- end }}
+            - name: CDKE_TOKENIZER_ROOT
+              value: /runtime/tokenizers
+            - name: CDKE_CATALOG_FILE
+              value: /runtime/catalog.json
+            - name: API_MAX_INFLIGHT
+              value: {{ $api.maxInFlight | quote }}
+          resources:
+{{ toYaml $api.resources | indent 12 }}
+          volumeMounts:
+            - name: runtime-assets
+              mountPath: /runtime
+              readOnly: true
+            - name: postgres
+              mountPath: /run/postgres
+              readOnly: true
+            - name: generation
+              mountPath: /run/generation
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: runtime-assets
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: postgres
+          secret:
+            secretName: cdke-postgres-runtime
+            defaultMode: 0440
+            items:
+              - key: app
+                path: password
+              - key: eval-v0
+                path: eval-v0
+              - key: eval-v1
+                path: eval-v1
+        - name: generation
+          {{- if $fixture }}
+          secret:
+            secretName: {{ required "api.gatewaySecret is required for the fixture" $api.gatewaySecret | quote }}
+            defaultMode: 0440
+          {{- else }}
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Ki
+        - name: gateway-credential-loader
+          configMap:
+            name: cdke-gateway-credential-loader
+          {{- end }}
+{{- end }}

@@ -1,0 +1,14 @@
+{
+  "gemma-3-12b-gptq-4b-128g": {
+    "artifact_sha256": "633e534da7f121b9ff53368c0f8d746af0f5363990b8ba172301dd2e8de78df7",
+    "model_id": "ISTA-DASLab/gemma-3-12b-it-GPTQ-4b-128g",
+    "model_revision": "67efa0d967f006e11a06c1d6699bf74a8403a9ac",
+    "runtime": "vllm-0.32.0"
+  },
+  "qwen3-14b-awq": {
+    "artifact_sha256": "dc50d2f2f51edae89d35a7d7bf1bd8038dae50652584de089abd363ec561e8a6",
+    "model_id": "Qwen/Qwen3-14B-AWQ",
+    "model_revision": "31c69efc29464b6bb0aee1398b5a7b50a99340c3",
+    "runtime": "vllm-0.32.0"
+  }
+}

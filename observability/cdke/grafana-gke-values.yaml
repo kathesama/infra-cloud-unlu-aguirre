@@ -1,0 +1,43 @@
+rbac:
+  create: false
+automountServiceAccountToken: false
+service:
+  type: ClusterIP
+persistence:
+  enabled: false
+resources:
+  requests: {cpu: 100m, memory: 192Mi}
+  limits: {cpu: 500m, memory: 512Mi}
+grafana.ini:
+  analytics:
+    reporting_enabled: false
+    check_for_updates: false
+  auth.anonymous:
+    enabled: false
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        uid: cdke-prometheus
+        url: http://cdke-prometheus:9090
+        access: proxy
+        isDefault: true
+        editable: false
+      - name: Loki
+        type: loki
+        uid: cdke-loki
+        url: http://loki-gateway
+        access: proxy
+        editable: false
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: cdke
+        folder: CDKE
+        type: file
+        disableDeletion: false
+        options:
+          path: /var/lib/grafana/dashboards/cdke

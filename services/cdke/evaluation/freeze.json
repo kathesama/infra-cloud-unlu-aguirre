@@ -1,0 +1,89 @@
+{
+  "aggregation": {
+    "agreement": "quadratic-weighted Cohen kappa",
+    "dimensions": [
+      "factual_accuracy",
+      "source_grounding",
+      "abstention",
+      "clarity"
+    ],
+    "minimum_kappa": 0.61,
+    "rounding": "nearest integer, half upward",
+    "scale": [
+      0,
+      4
+    ],
+    "weights": [
+      4,
+      3,
+      2,
+      1
+    ]
+  },
+  "corpus_order": [
+    "v0",
+    "v1"
+  ],
+  "denominators": {
+    "absent_per_cell": 5,
+    "final_queries_per_cell": 25,
+    "retrieval_answerable_per_corpus": 20,
+    "rubric": "all valid masked HTTP 200 responses"
+  },
+  "evaluation_mode": true,
+  "fallback": false,
+  "hashes": {
+    "cell_runner": "f5ff43c8bc8989f51d2f68850f15417776e2fde5190044611de464c98db0456d",
+    "judge_instructions": "5db44e8a9013b1664465d892b1280caffc10cbc2d7daaf9629c54c58a5a7be58",
+    "measurement_code": "876a2302901e54f2cad91d5b1a9b99820c667c42bc5f2938a7fbeebd9ea71e9f",
+    "sealed_rubric": "2891ad19af4b215350bd2c82920ee50f24d032968b84457ed62e5f2a4abc1a96",
+    "sufficiency_policy": "65b67f725730a997583b7c3573b0ba04db5aeda21ac0ca8126cb2d6f48316721"
+  },
+  "invalidations": {
+    "essential_prompt_overflow": "invalidate the complete affected cell",
+    "infrastructure": "invalidate the complete affected cell",
+    "primary_ranking": "requires all four valid cells and reliable agreement",
+    "typed_model_errors": "count separately across all 25 attempts; score no nonexistent answer"
+  },
+  "judges": [
+    {
+      "context": "isolated",
+      "family": "GPT-6.2",
+      "model": "gpt-6.2-astra",
+      "parameters": {
+        "reasoning_effort": "host default",
+        "temperature": "not configurable by this host"
+      },
+      "provider": "OpenAI",
+      "role": "primary",
+      "version": "6.2-astra"
+    },
+    {
+      "context": "isolated",
+      "family": "GPT-5.6",
+      "model": "gpt-5.6-sol",
+      "parameters": {
+        "reasoning_effort": "host default",
+        "temperature": "not configurable by this host"
+      },
+      "provider": "OpenAI",
+      "role": "independent",
+      "version": "5.6-sol"
+    }
+  ],
+  "model_order": [
+    "qwen3-14b-awq",
+    "gemma-3-12b-gptq-4b-128g"
+  ],
+  "pilot": {
+    "actual_responses": true,
+    "cases": 12,
+    "development_only": true,
+    "dimension_disagreements": 0,
+    "max_rounds": 3,
+    "pilot_round": 1,
+    "qwk": 1.0
+  },
+  "read_assigned_corpus_only": true,
+  "seed": 20261201
+}

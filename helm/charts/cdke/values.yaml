@@ -1,0 +1,60 @@
+postgres:
+  enabled: true
+  image: "pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f"
+  database: cdke
+  owner: cdke_owner
+  existingSecret: cdke-postgres-auth
+  passwordKey: password
+  persistence:
+    storageClass: standard-rwo
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+    limits:
+      memory: 3Gi
+
+
+e5:
+  enabled: false
+  image: ""
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1280Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+indexJob:
+  enabled: false
+  version: ""
+  run: ""
+  payloadSecret: ""
+  batchSize: 16
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+api:
+  enabled: false
+  image: ""
+  assetsImage: ""
+  gatewayURL: ""
+  gatewaySecret: ""
+  gcpProjectId: ""
+  replicas: 1
+  maxInFlight: 8
+  autoscaling:
+    enabled: false
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi

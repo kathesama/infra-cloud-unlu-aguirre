@@ -1,0 +1,63 @@
+{
+  "branch_limit": 80,
+  "corpora": {
+    "v0": "462a1b9ceddaf16b4b39feef7aad97b77db99bb6fa8fdf4846feff9bd68d79a7",
+    "v1": "254e47a1138cf49dcf1ced202a45856f329c5b318aa8df6ed83bae52469b584e"
+  },
+  "decision": "exact_title_structured_ckan_field_and_cosine",
+  "development": {
+    "v0": {
+      "abstentions": 24,
+      "correct_acceptances": 0,
+      "false_acceptances": 0
+    },
+    "v1": {
+      "abstentions": 8,
+      "correct_acceptances": 16,
+      "false_acceptances": 0
+    }
+  },
+  "development_sha256": "6410a52795b158b8c4bde9a8d9d27b914ebfe8f686bb02152b399d4f51800c6a",
+  "embedding_model_id": "intfloat/multilingual-e5-small",
+  "embedding_revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "generation_profile_sha256": "79a0eebe7c811fb4aa40a0d1e6203e0e196e8a824eddc0597133f4fbd88436ff",
+  "lexical_language": "spanish",
+  "live_controls": {
+    "v0": {
+      "lexical": 18,
+      "vector": 19
+    },
+    "v1": {
+      "lexical": 12,
+      "vector": 12
+    }
+  },
+  "negative_count": 8,
+  "positive_count": 16,
+  "prompt_budget": {
+    "context_tokens": 4096,
+    "models": {
+      "gemma-3-12b-gptq-4b-128g": {
+        "cited_cases": 16,
+        "max_input_tokens": 366
+      },
+      "qwen3-14b-awq": {
+        "cited_cases": 16,
+        "max_input_tokens": 369
+      }
+    },
+    "output_reserve": 192,
+    "selected_by_corpus": {
+      "v0": 0,
+      "v1": 16
+    }
+  },
+  "prompt_sha256": "ed583da349650a341aa742d119ab3118f4a019bf028b18987b2c6efeaca9db1b",
+  "read_only": true,
+  "retrieval_limit": 20,
+  "rrf_k": 60,
+  "schema_version": 1,
+  "selection": "max_correct_acceptances_zero_false_acceptances_then_highest_threshold",
+  "similarity_threshold": 0.852,
+  "threshold_step": 0.001
+}

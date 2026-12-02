@@ -1,0 +1,18 @@
+{
+  "catalog_sha256": "f0e4450e1695121b48863089ac3cac0ab0021018694195d95865ace140805bb2",
+  "corpus_version": "v1",
+  "development_sha256": "6410a52795b158b8c4bde9a8d9d27b914ebfe8f686bb02152b399d4f51800c6a",
+  "eligible_source_count": 664,
+  "enrichment_fields": [
+    "dataset_publisher_name",
+    "dataset_accrualPeriodicity",
+    "license_title"
+  ],
+  "index_sha256": "254e47a1138cf49dcf1ced202a45856f329c5b318aa8df6ed83bae52469b584e",
+  "normalization_version": 1,
+  "record_count": 2659,
+  "relative_path": "indices/v1.jsonl",
+  "schema_version": 1,
+  "source_manifest_sha256": "119c04506168c07db4e39e5d72e007da3b06ca4e45247a9e9d086ad7caa1b293",
+  "source_snapshot_id": "ckan-20261126-local-v0"
+}

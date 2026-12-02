@@ -1,0 +1,14 @@
+{
+  "catalog_sha256": "f0e4450e1695121b48863089ac3cac0ab0021018694195d95865ace140805bb2",
+  "corpus_version": "v0",
+  "development_sha256": null,
+  "eligible_source_count": 664,
+  "enrichment_fields": [],
+  "index_sha256": "462a1b9ceddaf16b4b39feef7aad97b77db99bb6fa8fdf4846feff9bd68d79a7",
+  "normalization_version": 1,
+  "record_count": 667,
+  "relative_path": "indices/v0.jsonl",
+  "schema_version": 1,
+  "source_manifest_sha256": "119c04506168c07db4e39e5d72e007da3b06ca4e45247a9e9d086ad7caa1b293",
+  "source_snapshot_id": "ckan-20261126-local-v0"
+}

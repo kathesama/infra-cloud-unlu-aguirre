@@ -1,0 +1,83 @@
+{{- if .Values.indexJob.enabled }}
+{{- $job := .Values.indexJob }}
+{{- if not (has $job.version (list "v0" "v1")) }}
+{{- fail "indexJob.version must be v0 or v1" }}
+{{- end }}
+{{- if not (regexMatch "^[a-z0-9]{1,20}$" $job.run) }}
+{{- fail "indexJob.run must be 1 to 20 lowercase letters or digits" }}
+{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cdke-index-{{ $job.version }}-{{ $job.run }}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1500
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cdke-index
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: index
+          image: {{ required "e5.image is required for the index Job" .Values.e5.image | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "cdke.corpus.rebuild"]
+          args:
+            - --version
+            - {{ $job.version | quote }}
+            - --projection
+            - /run/cdke-corpus/{{ $job.version }}.jsonl.gz
+            - --batch-size
+            - {{ $job.batchSize | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: E5_URL
+              value: http://cdke-e5:8080
+            - name: PGHOST
+              value: cdke-postgres
+            - name: PGDATABASE
+              value: {{ .Values.postgres.database | quote }}
+            - name: PGUSER
+              value: {{ .Values.postgres.owner | quote }}
+            - name: PGPASSWORD_FILE
+              value: /run/secrets/postgres/password
+          resources:
+{{ toYaml $job.resources | indent 12 }}
+          volumeMounts:
+            - name: postgres
+              mountPath: /run/secrets/postgres
+              readOnly: true
+            - name: corpus
+              mountPath: /run/cdke-corpus
+              readOnly: true
+      volumes:
+        - name: postgres
+          secret:
+            secretName: {{ required "postgres.existingSecret is required" .Values.postgres.existingSecret | quote }}
+            defaultMode: 0440
+            items:
+              - key: {{ required "postgres.passwordKey is required" .Values.postgres.passwordKey | quote }}
+                path: password
+        - name: corpus
+          secret:
+            secretName: {{ required "indexJob.payloadSecret is required" $job.payloadSecret | quote }}
+            defaultMode: 0440
+            items:
+              - key: {{ $job.version }}.jsonl.gz
+                path: {{ $job.version }}.jsonl.gz
+{{- end }}

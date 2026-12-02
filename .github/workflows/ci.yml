@@ -20,9 +20,10 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/DEI-6-unlu-cdke-cloud-train]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 # Least privilege by default; only the publish job may ask for an OIDC token.
 permissions:
@@ -77,7 +78,7 @@ jobs:
 
   publish:
     # Never on pull requests; skipped (not failed) until the variables exist.
-    if: github.event_name == 'push' && vars.GCP_PROJECT_ID != ''
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && vars.GCP_PROJECT_ID != ''
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -125,3 +126,37 @@ jobs:
           for r in "${refs[@]}"; do args+=(-t "$r"); done
           docker build "${args[@]}" "./${{ matrix.service }}"
           for r in "${refs[@]}"; do docker push "$r"; echo "pushed $r"; done
+
+  cdke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Pull pinned PostgreSQL fixture
+        run: docker pull pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+      - uses: azure/setup-helm@v4
+      - name: CDKE regression
+        run: uv run --python 3.12 --with-requirements services/cdke/requirements-api.txt --with pytest==8.3.4 python -B -m pytest services/cdke/tests -q -p no:cacheprovider
+      - name: Build the CDKE API image
+        run: docker build -f services/cdke/Dockerfile.api -t cdke-api:ci services/cdke
+      - name: Smoke the installed CDKE API contract
+        run: docker run --rm --network none --entrypoint python -i cdke-api:ci -B - < services/cdke/scripts/smoke_api_image.py
+      - name: Validate the CDKE chart
+        run: |
+          helm lint helm/charts/cdke
+          helm template cdke helm/charts/cdke -f helm/charts/cdke/values-k3s.yaml \
+            --set api.enabled=true --set api.image=cdke-api:ci \
+            --set api.assetsImage=cdke-assets:fixture \
+            --set api.gatewayURL=http://cdke-generation-stub:8080 \
+            --set api.gatewaySecret=cdke-fixture > /dev/null
+          cloud_render=$(helm template cdke helm/charts/cdke \
+            --set api.enabled=true --set api.image=cdke-api:ci \
+            --set api.assetsImage=cdke-assets:fixture \
+            --set api.gatewayURL=https://gateway.example.invalid \
+            --set api.gatewaySecret=fixture-copy --set api.gcpProjectId=fixture-project)
+          grep -Fq 'name: gateway-credentials' <<< "$cloud_render"
+          grep -Fq 'medium: Memory' <<< "$cloud_render"
+          if grep -Fq 'secretName: "fixture-copy"' <<< "$cloud_render"; then exit 1; fi

@@ -1,0 +1,128 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cdke-prometheus
+  namespace: observability
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cdke-api-metrics
+  namespace: cdke
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: cdke-api
+  ports:
+    - name: metrics
+      port: 8081
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cdke-prometheus
+  namespace: observability
+spec:
+  type: ClusterIP
+  selector:
+    app: cdke-prometheus
+  ports:
+    - name: http
+      port: 9090
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cdke-prometheus
+  namespace: observability
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cdke-prometheus
+  template:
+    metadata:
+      labels:
+        app: cdke-prometheus
+    spec:
+      serviceAccountName: cdke-prometheus
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: monitoring-credentials
+          image: python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258
+          command: ["python", "-IB", "/opt/cdke/access_credentials.py"]
+          env:
+            - name: CDKE_CREDENTIAL_PROFILE
+              value: monitoring
+            - name: CDKE_GCP_PROJECT
+              valueFrom:
+                configMapKeyRef:
+                  name: cdke-monitoring-bootstrap
+                  key: project
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: monitoring-credentials
+              mountPath: /run/monitoring
+            - name: bootstrap
+              mountPath: /opt/cdke
+              readOnly: true
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.5.1@sha256:38c3b05c3bc744ff1b0b7b4eb82196026442845e62a1e2073795565da506d7a2
+          args:
+            - --config.file=/etc/cdke-prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=24h
+            - --storage.tsdb.retention.size=256MB
+          ports:
+            - name: http
+              containerPort: 9090
+          readinessProbe:
+            httpGet: {path: /-/ready, port: http}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/cdke-prometheus
+              readOnly: true
+            - name: monitoring-credentials
+              mountPath: /run/monitoring
+              readOnly: true
+            - name: data
+              mountPath: /prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: cdke-prometheus-config
+        - name: bootstrap
+          configMap:
+            name: cdke-monitoring-bootstrap
+        - name: monitoring-credentials
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
+        - name: data
+          emptyDir: {sizeLimit: 512Mi}
