@@ -138,3 +138,30 @@ evidence. Capture related HPA events, ready replicas and Prometheus readings
 before, during and after the probe. The separate fixed-capacity test uses
 the autoscaling-disabled chart profile and restores the enabled profile
 after its controlled measurements.
+
+## Fixed-capacity verification
+
+DEI-14 uses loadtest/cdke/k6.js and loadtest/cdke/k6-job.yaml. Run the job
+inside the cdke namespace against the private Service. Use the sealed
+development dataset to select a cited v1 case. Mount that one input in a
+temporary Secret and keep it outside source control. Use the same input
+and calibrated Qwen gateway settings for every cell.
+
+Capture the effective settings using helm get values with the --all flag and
+suspend the ScaledObject
+for the measurement window. Confirm that the HPA is absent. At each fixed
+replica count, check the number of ready, available and updated API pods
+before starting a job and until it finishes. Run 1, 2, 5 and 10 requests
+per batch with three batches per cell. Deployment drift invalidates that
+cell.
+
+Keep the k6 classification data, gateway metric deltas and actual ready
+replica counts. Pass the complete sanitized array on standard input to
+python -B loadtest/cdke/matrix.py. It rejects incomplete matrices and
+reports successful throughput and latency separately from API and
+gateway rejections, queue and client deadlines, and infrastructure
+unavailability.
+
+Use a finalization step to restore the captured Helm settings and verify
+the ScaledObject again. Remove only the temporary jobs, script ConfigMap
+and fixture Secret created for this rehearsal.

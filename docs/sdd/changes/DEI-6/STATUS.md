@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-67 autoscaling passed its evidence gate. DEI-14 fixed capacity testing is the active train member.
+Phase: DEI-14 fixed capacity passed its evidence gate. DEI-9 frozen evaluation is the active train member.
 
 ## Train snapshot
 
@@ -17,8 +17,8 @@ Phase: DEI-67 autoscaling passed its evidence gate. DEI-14 fixed capacity testin
 | 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | All four ACs covered. AC-03 includes a cited answer, abstention and the separately approved GKE enrichment replay with the sealed CKAN snapshot. Live CKAN remains an observed limitation. | Consolidated train QA and CR |
 | 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | All four ACs covered, including protected Prometheus scrape, alert firing and recovery, and Grafana log-to-metric correlation | Consolidated train QA and CR |
 | 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | AC-01 and AC-02 covered. KEDA scaled the API from one to three ready replicas and back to one with the gateway profile fixed. | Consolidated train QA and CR |
-| 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | 2 ACs, Not Covered | Run and verify the fixed replica and concurrency matrix |
-| 13 | [DEI-9](../DEI-9/SPEC.md) | To Do | 5 ACs, Not Covered | Complete DEI-14 and admit this member in train order |
+| 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | AC-01 and AC-02 covered. All twelve cells measured, with 126 cited successes of 162 and restored KEDA. | Consolidated train QA and CR |
+| 13 | [DEI-9](../DEI-9/SPEC.md) | To Do | 5 ACs, Not Covered | Run the frozen evaluation and independent rubric |
 | 14 | [DEI-70](../DEI-70/SPEC.md) | To Do | 3 ACs, Not Covered | Complete DEI-9 and admit this member in train order |
 
 ## Authority and prerequisites
@@ -101,3 +101,10 @@ per-target API in-flight series from the verified Prometheus service.
 The [autoscaling receipt](evidence/DEI-67/autoscaling.md) records the
 absolute in-flight Prometheus trigger, live HPA events, ready API replica
 expansion and contraction, and the unchanged on-premises capacity.
+
+## DEI-14 fixed capacity verified
+
+The [capacity receipt](evidence/DEI-14/fixed-capacity.md) records the complete
+matrix and distinguishes six API and 30 gateway rejections from the 126
+successful responses. The GKE deployment returned to the original KEDA
+profile and the temporary fixture objects were gone before admitting DEI-9.

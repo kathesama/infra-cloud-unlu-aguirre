@@ -200,3 +200,9 @@
 - Focused Helm RED failed on the absent ScaledObject. The unchanged test passed on the bounded in-flight Prometheus trigger. Helm lint and all 32 CDKE regression tests passed with Helm available in the runner.
 - Installed the scoped KEDA release into existing GKE capacity and enabled the Helm-owned scaler. The external metrics API became usable. The controlled development probe produced 120 cited answers, a metric above threshold and four rescale events. API readiness went from one to three replicas and returned to one after withdrawal. The gateway and vLLM profile matched the pre-run read-back.
 - Both DEI-67 criteria are covered. Retained Jira states and admitted DEI-14. [Runtime receipt](evidence/DEI-67/autoscaling.md).
+
+## 2026-12-01 | Verify DEI-14 fixed capacity in GKE
+
+- Focused RED failed at the missing versioned matrix. The unchanged GREEN checks verified the twelve-cell product, rejected replica drift and excluded capacity and timeout failures from successful throughput. CDKE regression passed 34 tests and the k6 image parsed the script offline.
+- Ran 12 k6 jobs over the authorized hybrid path at fixed replicas with a sealed v1 development input and unchanged RTX 5090 profile. Observed 126 cited responses, six API 429s, 30 gateway 429s, zero timeouts and zero infrastructure failures. The bottleneck in the high-concurrency cells is documented against the protected gateway counters.
+- Restored effective Helm parameters and reconciled the HPA at one ready replica. Verified all owned jobs and temporary test input objects were removed. Both criteria are covered. Preserved Jira states and admitted DEI-9. [Matrix receipt](evidence/DEI-14/fixed-capacity.md).

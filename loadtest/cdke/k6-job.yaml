@@ -1,0 +1,46 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cdke-matrix-r1-c1
+  namespace: cdke
+  labels:
+    app.kubernetes.io/name: cdke-fixed-load
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 260
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 12345
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: k6
+          image: grafana/k6:2.3.0
+          args: ["run", "--quiet", "--no-usage-report", "/scripts/k6.js"]
+          env:
+            - name: CDKE_REPLICAS
+              value: "1"
+            - name: CDKE_CONCURRENCY
+              value: "1"
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: script, mountPath: /scripts, readOnly: true}
+            - {name: fixture, mountPath: /fixtures, readOnly: true}
+      volumes:
+        - name: script
+          configMap:
+            name: cdke-fixed-load-script
+        - name: fixture
+          secret:
+            secretName: cdke-fixed-load-case
