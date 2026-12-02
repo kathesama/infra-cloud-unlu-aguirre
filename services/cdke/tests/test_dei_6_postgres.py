@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 import os
 from pathlib import Path
 from threading import Event
@@ -114,13 +115,13 @@ def test_ac03_ac04_transaction_rolls_back_outage_and_frozen_requests_are_read_on
     assert "answer" not in rejected.json() and totals() == (0, 0, 0)
     ckan_down = True
 
-    source_failed = client.post("/predict", json=data)
+    source_failed = client.post("/predict", json=data, headers={"X-Request-ID": "fixture-ckan-source-failure"})
     assert source_failed.status_code == 503
     assert totals() == (1, 0, 1)
     with pg() as conn:
         assert conn.execute("SELECT status FROM knowledge_gaps").fetchone() == ("open",)
-        assert conn.execute("SELECT outcome, error_type FROM request_events").fetchone() == (
-            "source_failure", "ckan_unavailable",
+        assert conn.execute("SELECT request_id, outcome, error_type FROM request_events").fetchone() == (
+            "fixture-ckan-source-failure", "source_failure", "ckan_unavailable",
         )
     ckan_down = False
 
@@ -185,7 +186,9 @@ def test_expired_commit_is_rejected_by_the_real_database(pg, monkeypatch):
         try:
             response = client.post("/predict", json=data, headers={"X-Request-ID": "expired-at-commit"})
             assert entered.is_set() and response.status_code == 503
-            assert response.json()["error"]["type"] == "infrastructure"
+            assert response.json()["error"] == {
+                "code": "persistence_outcome_unknown", "type": "infrastructure",
+            }
             assert response.headers["X-Request-ID"] == "expired-at-commit"
         finally:
             release.set()
@@ -194,3 +197,98 @@ def test_expired_commit_is_rejected_by_the_real_database(pg, monkeypatch):
     with pg() as conn:
         assert conn.execute("SELECT count(*) FROM knowledge_gaps").fetchone() == (0,)
         assert conn.execute("SELECT count(*) FROM request_events").fetchone() == (0,)
+
+def prediction_with_provisional_gap(pg, monkeypatch, *, timeout=2):
+    def recover(*_args, enrich, request_id, **_kwargs):
+        gap = enrich(question="fixture", corpus_version="v0")
+        return {
+            "request_id": request_id, "outcome": "abstained", "gap_id": gap["gap_id"], "answer": None,
+            "citations": [], "corpus_version": "v0", "model": MODEL_ALIASES[0],
+        }
+
+    monkeypatch.setattr(server, "run_flow", recover)
+    predict = compose_predict(
+        lambda: pg("cdke_app"), None, SimpleNamespace(catalog={}),
+        SimpleNamespace(generate=None), None, "", 0.5,
+    )
+    return TestClient(create_app(predict, request_timeout_s=timeout))
+
+
+@pytest.mark.parametrize("confirmation_lost", [False, True])
+def test_ac04_distinguishes_confirmed_rejection_and_lost_acknowledgement(pg, monkeypatch, confirmation_lost):
+    write = server.commit_prediction
+
+    def finish(connection, cutoff):
+        if confirmation_lost:
+            write(connection, cutoff)
+            raise psycopg.OperationalError("fixture lost acknowledgement")
+        write(connection, cutoff - timedelta(seconds=120))
+
+    monkeypatch.setattr(server, "commit_prediction", finish)
+    request_id = "fixture-commit-outcome"
+    with prediction_with_provisional_gap(pg, monkeypatch) as client:
+        response = client.post("/predict", headers={"X-Request-ID": request_id}, json={
+            "question": "fixture", "corpus_version": "v0", "model": MODEL_ALIASES[0],
+        })
+    expected = "persistence_outcome_unknown" if confirmation_lost else "backend_unavailable"
+    assert response.status_code == 503 and response.headers["X-Request-ID"] == request_id
+    assert response.json() == {"request_id": request_id, "error": {"code": expected, "type": "infrastructure"}}
+    with pg() as conn:
+        assert conn.execute("SELECT count(*) FROM knowledge_gaps").fetchone() == (int(confirmation_lost),)
+        events = conn.execute("SELECT request_id FROM request_events").fetchall()
+        assert events == ([(request_id,)] if confirmation_lost else [])
+
+
+def test_ac04_does_not_submit_commit_without_the_reserved_time(pg, monkeypatch):
+    calls = []
+    write = server.commit_prediction
+
+    def observe(connection, cutoff):
+        calls.append(True)
+        return write(connection, cutoff)
+
+    monkeypatch.setattr(server, "commit_prediction", observe)
+    request_id = "fixture-insufficient-reserve"
+    with prediction_with_provisional_gap(pg, monkeypatch, timeout=0.125) as client:
+        response = client.post("/predict", headers={"X-Request-ID": request_id}, json={
+            "question": "fixture", "corpus_version": "v0", "model": MODEL_ALIASES[0],
+        })
+    assert response.status_code == 503 and response.headers["X-Request-ID"] == request_id
+    assert response.json()["error"]["code"] == "backend_unavailable"
+    assert calls == []
+    with pg() as conn:
+        assert conn.execute("SELECT count(*) FROM knowledge_gaps").fetchone() == (0,)
+        assert conn.execute("SELECT count(*) FROM request_events").fetchone() == (0,)
+
+
+def test_ac04_deadline_while_commit_acknowledgement_is_pending(pg, monkeypatch):
+    committed, release, finished = Event(), Event(), Event()
+    write = server.commit_prediction
+
+    def delay_acknowledgement(connection, cutoff):
+        write(connection, cutoff)
+        committed.set()
+        try:
+            assert release.wait(5)
+        finally:
+            finished.set()
+
+    monkeypatch.setattr(server, "commit_prediction", delay_acknowledgement)
+    request_id = "fixture-delayed-commit-ack"
+    with prediction_with_provisional_gap(pg, monkeypatch, timeout=0.75) as client:
+        try:
+            response = client.post("/predict", headers={"X-Request-ID": request_id}, json={
+                "question": "fixture", "corpus_version": "v0", "model": MODEL_ALIASES[0],
+            })
+            assert committed.is_set() and not finished.is_set() and response.status_code == 503
+            assert response.headers["X-Request-ID"] == request_id
+            assert response.json() == {
+                "request_id": request_id,
+                "error": {"code": "persistence_outcome_unknown", "type": "infrastructure"},
+            }
+            with pg() as conn:
+                assert conn.execute("SELECT count(*) FROM knowledge_gaps").fetchone() == (1,)
+                assert conn.execute("SELECT request_id FROM request_events").fetchall() == [(request_id,)]
+        finally:
+            release.set()
+            assert finished.wait(3)

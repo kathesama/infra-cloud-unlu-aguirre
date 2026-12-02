@@ -261,3 +261,15 @@
 - The independent report retained P8 as Fail on `79e755354818425a3fb2b06fd77f05d769180580` and opened no additional findings. The late durability and delayed acknowledgement cases were independently distinguished with an in-memory transaction double. Exact before/after branch, revision, full status and report-input checks matched.
 - The [scoped OIDC workflow](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46798127532) successfully rolled out the candidate. A development-only GKE smoke returned the expected citation over the protected path and verified its durable request event. The approved DEI-64 enrichment evidence remains the sealed snapshot replay and the separately recorded live CKAN failure.
 - The remaining issue affects the contract at the request deadline. The train handoff is on hold pending the maintainer's decision. No frozen SPEC, PLAN, final queries, measurements or Jira state changed within this review.
+
+## 2026-12-02 | Approve focused DEI-6 AC-04 amendment
+
+- Katherine approved the presented SPEC and PLAN diff in the execution conversation. The registered train bundle moved from 5d1c0bcf3fe3e015ba30c8eb839662f6d6feceafb0c2dd33504079fb421e54ef to c098dfe10ec3ebe657580aed66333e352abf69c642b88bfb93029748001cbc95. Only the DEI-6 SPEC and common PLAN changed.
+- The amended behavior keeps synchronous PostgreSQL persistence inside the 60-second total deadline, reserves time before COMMIT, and gives an unconfirmed database outcome its own correlated HTTP 503 code. The earlier review evidence applies to its original contract and revision.
+
+## 2026-12-02 | Implement and verify amended DEI-6 AC-04
+
+- Added the 250 ms persistence reservation and the correlated persistence_outcome_unknown response for the approved synchronous 60-second contract. Confirmed PostgreSQL rejections keep backend_unavailable. Kept the database-side cutoff, preserved a genuine CKAN gap's request event correlation, and updated OpenAPI and the operations runbook.
+- The local development benchmark completed 240 real PostgreSQL transactions at 1, 4 and 8 concurrent sessions. The maximum measured guarded commit acknowledgement was 6.497 ms. Cleaned up the isolated container and volume.
+- Focused tests reproduced the prior response and the missing reservation. The complete local suite passed 55 tests after implementation, including real PostgreSQL rejection, successful persistence with delayed or lost acknowledgement, and correlated evidence read-back. Details are in the [orchestration receipt](evidence/DEI-6/orchestration.md#dei-6-ac-04-approved-synchronous-deadline).
+- The existing frozen evaluation and its report retain their historical evidence. Independent review and exact candidate hosted validation are the next delivery gates.

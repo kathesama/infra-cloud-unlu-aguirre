@@ -8,8 +8,9 @@ from psycopg.types.json import Jsonb
 
 
 class PostgresGapStore:
-    def __init__(self, connection):
+    def __init__(self, connection, *, request_id=None):
         self.connection = connection
+        self.request_id = request_id
 
     def ensure_gap(self, question_hash: str, corpus_version: str) -> dict:
         identity = f"{question_hash}\n{corpus_version}".encode("ascii")
@@ -74,12 +75,15 @@ class PostgresGapStore:
             status, question_hash, corpus_version = self._locked_gap(cursor, gap_id)
             if status != "open":
                 return "already_" + status
-            source_ref = hashlib.sha256(source_name.encode()).hexdigest()
+            request_id = self.request_id
+            if request_id is None:
+                source_ref = hashlib.sha256(source_name.encode()).hexdigest()
+                request_id = f"ckan-source-failure:{gap_id}:{source_ref}"
             cursor.execute(
                 "INSERT INTO request_events "
                 "(request_id,question_hash,corpus_version,inference_profile,outcome,error_type) "
                 "VALUES (%s,%s,%s,'ckan','source_failure','ckan_unavailable') "
                 "ON CONFLICT (request_id) DO NOTHING",
-                (f"ckan-source-failure:{gap_id}:{source_ref}", question_hash, corpus_version),
+                (request_id, question_hash, corpus_version),
             )
         return "open"

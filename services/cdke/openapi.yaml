@@ -459,7 +459,7 @@
                 }
               }
             },
-            "description": "Service Unavailable",
+            "description": "Infrastructure unavailable (backend_unavailable), or a synchronous PostgreSQL commit whose outcome could not be established (persistence_outcome_unknown). The original request ID correlates the durable request event when the transaction committed.",
             "headers": {
               "X-Request-ID": {
                 "schema": {

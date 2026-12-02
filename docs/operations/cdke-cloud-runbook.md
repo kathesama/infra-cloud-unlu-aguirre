@@ -179,14 +179,25 @@ and fixture Secret created for this rehearsal.
 
 ### Prediction transactions
 
-Prediction uses one total consumer budget. For operational predictions
-the API reads the PostgreSQL clock and derives a conservative commit cutoff
-from the remaining budget. The driver submits the clock check and COMMIT
-in the same message. PostgreSQL aborts an expired transaction before
-committing its gap, corpus delta or request event. This boundary also
-covers a paused client thread that resumes after an HTTP timeout. A
-missing acknowledgement can obscure an already accepted transaction, and
-the request ID identifies the associated event for reconciliation.
+Prediction uses a single 60-second consumer deadline, including the
+synchronous PostgreSQL commit acknowledgement. The operational path
+reserves 250 milliseconds before submitting COMMIT. The API reads the
+PostgreSQL clock to derive a conservative cutoff. The driver submits
+the clock check and COMMIT in the same message so PostgreSQL rejects a
+submission that arrives after that cutoff.
+
+A deadline before commit admission or a known PostgreSQL rejection
+returns HTTP 503 with backend_unavailable. If the commit may have been
+submitted and the API runs out of time or loses the acknowledgement,
+the response is HTTP 503 with persistence_outcome_unknown and the
+original X-Request-ID. A normal prediction returns success after the
+database acknowledges the commit.
+
+For reconciliation, use the existing PostgreSQL operator access and
+look up the exact request ID in request_events. This includes the
+source-failure event when CDKE has already verified a genuine gap.
+A missing event while PostgreSQL may still be finishing leaves the
+outcome unresolved. Use a distinct request ID per attempt.
 [PostgreSQL simple query flow](https://www.postgresql.org/docs/16/protocol-flow.html) and
 [Psycopg client-side binding](https://www.psycopg.org/psycopg3/docs/advanced/cursors.html#client-side-binding-cursors).
 

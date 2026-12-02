@@ -20,7 +20,7 @@ from cdke.embeddings.client import EmbeddingsClient
 from cdke.embeddings.profile import MODEL_ID, REVISION, validate_unit_vector
 from cdke.gateway.client import GatewayClient
 from cdke.orchestration.flow import BackendUnavailable, SourceLookupUnavailable, run_flow
-from cdke.request_deadline import time_left
+from cdke.request_deadline import PersistenceOutcomeUnknown, deadline, time_left
 from cdke.retrieval.budget import MODEL_ALIASES, PromptBudget, load_token_counters
 from cdke.retrieval.hybrid import BRANCH_LIMIT, RESULT_LIMIT, RRF_K, PostgresHybridRetriever
 from cdke.retrieval.sufficiency import extract_field, extract_target, normalized
@@ -53,6 +53,9 @@ def delta_index(connection, embedder, version):
     )
 
 
+PERSISTENCE_RESERVE_S = 0.250
+
+
 def commit_prediction(connection, deadline_at):
     # Submit the clock check and COMMIT together. A failed check halts the PostgreSQL message.
     with psycopg.ClientCursor(connection) as cursor:
@@ -69,6 +72,24 @@ def commit_prediction(connection, deadline_at):
             """,
             (deadline_at,),
         )
+
+
+def persist_prediction(connection, deadline_at):
+    current = deadline.get()
+    if current is not None:
+        current.start_commit(PERSISTENCE_RESERVE_S)
+    try:
+        commit_prediction(connection, deadline_at)
+    except (psycopg.Error, OSError) as exc:
+        if isinstance(exc, psycopg.Error):
+            code = exc.sqlstate
+            severity = exc.diag.severity_nonlocalized
+            if (code and code != "40003" and not code.startswith(("08", "57P"))
+                    and severity not in {"FATAL", "PANIC"}):
+                if current is not None:
+                    current.reject_commit()
+                raise
+        raise PersistenceOutcomeUnknown("PostgreSQL commit could not be confirmed") from exc
 
 
 def compose_predict(connect, embedder, source, gateway, budget, instructions, threshold, *, connect_evaluator=None):
@@ -88,7 +109,7 @@ def compose_predict(connect, embedder, source, gateway, budget, instructions, th
             if not evaluation_mode:
                 observed_db_time = connection.execute("SELECT clock_timestamp()").fetchone()[0]
                 commit_by = observed_db_time + timedelta(seconds=time_left(60))
-            gap_store = PostgresGapStore(connection)
+            gap_store = PostgresGapStore(connection, request_id=request_id)
 
             def enrich(*, question, corpus_version):
                 name, field = names.get(extract_target(question)), extract_field(question)
@@ -123,7 +144,7 @@ def compose_predict(connect, embedder, source, gateway, budget, instructions, th
                 )
             time_left(60)
             if commit_by is not None:
-                commit_prediction(connection, commit_by)
+                persist_prediction(connection, commit_by)
         if lookup_failure is not None:
             raise lookup_failure
         event = {"event": "cdke_prediction", "request_id": request_id, "corpus_version": corpus_version,

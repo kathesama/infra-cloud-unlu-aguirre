@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: Implementation and runtime validation reached all 14 members. The latest independent QA assessment covers 46 of 47 criteria. The consolidated handoff is blocked on DEI-6 AC-04.
+Phase: The approved DEI-6 AC-04 amendment passed local validation. Exact candidate CI and independent handoff review are in progress.
 
 ## Train snapshot
 
@@ -12,7 +12,7 @@ Phase: Implementation and runtime validation reached all 14 members. The latest 
 | 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs covered by provenance, immutable corpus replay and bounded enrichment checks | Consolidated train QA and CR |
 | 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs covered by the pinned CPU image, GKE indexes and measured sizing | Consolidated train QA and CR |
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs covered by live retrieval, replayed development calibration and dual-tokenizer context checks | Consolidated train QA and CR |
-| 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | AC-01 through AC-03 covered. AC-04 is partial at the commit acknowledgement boundary. | Maintainer decision on a timed-out request with an unconfirmed database result |
+| 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | AC-01 through AC-03 covered. Amended AC-04 passed local PostgreSQL and contract validation. | Independent QA and code review |
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | Candidate hosted CI, publication review, and k3s rollout/rollback verified | Consolidated review and default-branch dispatch after merge |
 | 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | All four ACs covered. AC-03 includes a cited answer, abstention and the separately approved GKE enrichment replay with the sealed CKAN snapshot. Live CKAN remains an observed limitation. | Consolidated train QA and CR |
 | 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | All four ACs covered, including protected Prometheus scrape, alert firing and recovery, and Grafana log-to-metric correlation | Consolidated train QA and CR |
@@ -156,3 +156,10 @@ report file remains at the last complete artifact because automatic
 review rejected the replacement report write. The approved SPEC and
 PLAN retain their original bytes. PR handoff awaits resolution of
 this finding. Jira read-back showed all 14 members in To Do.
+
+## Approved timeout amendment
+
+Katherine approved the exact DEI-6 SPEC and common PLAN diff on
+2 December 2026. The current 15-file approval bundle is
+c098dfe10ec3ebe657580aed66333e352abf69c642b88bfb93029748001cbc95. The amended AC-04 needs fresh implementation and review evidence.
+The previous review and execution records remain historical receipts.

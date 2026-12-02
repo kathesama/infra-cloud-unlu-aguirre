@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from cdke.gateway.client import GatewayUnavailable, GenerationCapacity, GenerationContext, InvalidModelOutput
 from cdke.orchestration.flow import BackendUnavailable
-from cdke.request_deadline import deadline, time_left
+from cdke.request_deadline import PersistenceOutcomeUnknown, PredictionDeadline, deadline, time_left
 from cdke.retrieval.budget import PromptBudgetExceeded
 from cdke.retrieval.citations import CitationError
 from cdke.retrieval.hybrid import RetrievalUnavailable
@@ -80,6 +80,13 @@ _PREDICT_RESPONSES = {200: _REQUEST_HEADER, **{
     code: {"model": ErrorResponse, **_REQUEST_HEADER}
     for code in (400, 422, 429, 502, 503, 504)
 }}
+
+
+_PREDICT_RESPONSES[503]["description"] = (
+    "Infrastructure unavailable (backend_unavailable), or a synchronous PostgreSQL commit whose "
+    "outcome could not be established (persistence_outcome_unknown). The original request ID "
+    "correlates the durable request event when the transaction committed."
+)
 
 
 def error_response(request_id, status, code, kind):
@@ -179,7 +186,8 @@ def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight
                 with lock:
                     metrics["inflight"] -= 1
 
-        token = deadline.set(monotonic() + request_timeout_s)
+        request_budget = PredictionDeadline(request_timeout_s)
+        token = deadline.set(request_budget)
         try:
             with anyio.fail_after(time_left(request_timeout_s)):
                 result = await anyio.to_thread.run_sync(run_prediction, abandon_on_cancel=True)
@@ -193,10 +201,15 @@ def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight
             return error_response(request_id, exc.status, exc.code, "capacity")
         except (PromptBudgetExceeded, GenerationContext):
             return error_response(request_id, 400, "prompt_budget_exceeded", "context")
-        except (GatewayUnavailable, BackendUnavailable, RetrievalUnavailable, psycopg.Error, OSError):
+        except (GatewayUnavailable, BackendUnavailable, RetrievalUnavailable, PersistenceOutcomeUnknown,
+                psycopg.Error, OSError) as exc:
             with lock:
                 metrics["unavailable"] += 1
-            return error_response(request_id, 503, "backend_unavailable", "infrastructure")
+            outcome_unknown = isinstance(exc, PersistenceOutcomeUnknown) or (
+                isinstance(exc, TimeoutError) and request_budget.commit_may_have_started()
+            )
+            code = "persistence_outcome_unknown" if outcome_unknown else "backend_unavailable"
+            return error_response(request_id, 503, code, "infrastructure")
         except (CitationError, InvalidModelOutput):
             return error_response(request_id, 502, "invalid_model_output", "model_output")
         finally:
