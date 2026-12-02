@@ -220,3 +220,13 @@
 - Reviewed the hybrid architecture, frozen corpus provenance, exact four integration receipts, the CKAN snapshot exception and the case chronology. The report identifies the historical local evidence, synthetic spike and real deployment.
 - Checked platform deployment, E5, storage restore, the twelve-cell capacity test, monitoring, KEDA and GKE cost assumptions. Cross-checked the six case archive generations, 25,629 bytes, exact successful write and read counts and Class A/B estimate. Documented rollout, temporary resource cleanup and the manual operating window.
 - Reviewed the four frozen evaluation cells, 97 paired responses and artifact checksums. Checked relative links and anchors, absence of sealed inputs and report scope. DEI-70 AC-01 through AC-03 are covered. The next gate is consolidated independent QA and CR.
+
+## 2026-12-01 | Consolidated independent QA cycle 1
+
+- Recorded the independent Fail receipt for candidate `6d1c66a`. P1 through P5 flagged enforceable frozen input custody, CKAN failure state, the request budget, all-invalid aggregation and candidate CI/publication checks. The reviewer obtained read-only evidence and ran synthetic probes. The full repository checkpoint was captured during this first cycle.
+- Moved QA P1 through P5 to Fixed with `bba6159fb2ce1206433fa3b150bb39c5a8b31154` and its candidate CI evidence. Forty-five local tests passed using the actual Docker fixture. The unchanged frozen measurement bytes and the original development and final sets passed verification without new final inference.
+
+## 2026-12-01 | Consolidated independent code review cycle 1
+
+- Recorded the independent Changes Requested receipt for `6d1c66a`, including seal, CKAN transaction, E5 contract, credential origin, database roles and candidate CI findings. Preserved the reviewer's publication-formatted Markdown.
+- Moved CR P1 through P6 to Fixed with `bba6159fb2ce1206433fa3b150bb39c5a8b31154` and `e1404808be2da92ac1219e95d7a47d15577f2c8e`. The live PostgreSQL rollout established three scoped database logins. Hosted tests, builds and image smoke passed [on the runtime candidate](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46791475163). The push audit compared 13 commits with the public predecessor and verified that all 32 legacy flags were on 13 unchanged, already-public paths.

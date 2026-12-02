@@ -124,3 +124,13 @@ integration cases, live infrastructure receipts, capacity matrix, cost
 estimate and the immutable evaluation archive. All 14 member-level
 evidence gates are covered. The delivery gate requires the consolidated
 independent QA and CR receipts and the single PR.
+
+## Consolidated review corrections
+
+The first independent [QA](QA.md) and [code review](REVIEW.md) found
+delivery defects after the member checks. The signed fixes enforce sealed
+inputs, keep the timed request and its transaction bounded, persist
+genuine CKAN evidence gaps during lookup failure, reject malformed E5
+responses and unexpected gateway origins, and separate database privileges.
+The four historical evaluation cells and their original archive are unchanged.
+Independent follow-up and the consolidated PR remain the delivery gate.
