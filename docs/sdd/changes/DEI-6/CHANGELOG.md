@@ -288,3 +288,11 @@
 
 - Independent CR retained P8 as Fail at 5b4355e1b55c81f9ffe2baf0315782ac21f46edf after proving a stale request event could mask a later attempt with the same ID. Stored the independent report after checkout, branch, revision and report-input comparison.
 - Set P8 to Fixed with e412ed691aede42a35c23d822115c35aa4a5928d. Ordinary and CKAN source-failure events now reject collision with a previously committed ID. The same transaction rolls back any provisional gap and request changes. Acknowledged outcomes remain available to the HTTP handler while post-commit logging or cleanup finishes. No cloud operation took place for this amendment.
+
+## 2026-12-02 | Close QA findings at independent cycle 6
+
+- Independent QA completed the scoped follow-up at b62c96a85b4c3f30fcda0735cc9644dc5ad48244. P7 and P8 passed and were marked Done. The accepted amendment does not depend on another frozen evaluation. The [exact candidate CI](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46901031028) passed 57 CDKE tests, image and chart checks, and the four course jobs. The final independent verdict follows the closure of accepted findings.
+
+## 2026-12-02 | Close code review finding at independent cycle 6
+
+- Independent CR verified the exact candidate b62c96a85b4c3f30fcda0735cc9644dc5ad48244. P8 passed and was marked Done. A later retry after an aborted attempt can use the same identifier because there is no durable event on the aborted attempt. The documented consumer behavior is to use a distinct identifier per attempt. The known limitations are preserved in the independent report. No new code review finding was opened in this cycle.

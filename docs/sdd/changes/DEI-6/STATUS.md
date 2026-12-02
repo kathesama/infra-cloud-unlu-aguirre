@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: The approved DEI-6 AC-04 amendment passed local validation. Exact candidate CI and independent handoff review are in progress.
+Phase: The accepted amendment passed hosted validation and its independent findings are closed. The consolidated closing verdict is in progress.
 
 ## Train snapshot
 
