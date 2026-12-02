@@ -277,3 +277,14 @@
 ## 2026-12-02 | Prepare amended criterion for independent review
 
 - Moved CR P8 to Fixed for fresh review under the approved amended requirement. The implementation is ed4ce1cebfe2faab4bfece5934e0d1908ca94ce5. The last full QA report retains P3's history, and the separate prior assessment remains in the previous entry. The fresh QA reviews P3 and AC-04 against the approved amendment and current PostgreSQL evidence.
+
+## 2026-12-02 | Independent QA cycle 5 and approved bundle normalization
+
+- Exact candidate 5b4355e1b55c81f9ffe2baf0315782ac21f46edf completed [55 hosted CDKE tests](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46898668746). QA marked P3 Pass under the amendment and identified the acknowledged-result and duplicate-ID cases as P7 and P8. Stored the independent artifact after exact checkout and report-input comparison.
+- The approved Windows-patch bundle is c098dfe10ec3ebe657580aed66333e352abf69c642b88bfb93029748001cbc95. The canonical Git-blob bundle is e4f6404512e4aafc22e1ead71170f599cb34bc6e30ac2d1a2dc5fa40a3b443ad. A byte comparison after replacing CRLF with LF proved exact content equality across all 15 inputs. Only the two amended files needed that line-ending conversion. No wording or intent changed.
+- Marked P3 Done and set P7 and P8 to Fixed with e412ed691aede42a35c23d822115c35aa4a5928d. The unchanged focused tests failed before that correction and passed after it. The fresh local suite passed 57 tests.
+
+## 2026-12-02 | Independent code review cycle 5 and correlation correction
+
+- Independent CR retained P8 as Fail at 5b4355e1b55c81f9ffe2baf0315782ac21f46edf after proving a stale request event could mask a later attempt with the same ID. Stored the independent report after checkout, branch, revision and report-input comparison.
+- Set P8 to Fixed with e412ed691aede42a35c23d822115c35aa4a5928d. Ordinary and CKAN source-failure events now reject collision with a previously committed ID. The same transaction rolls back any provisional gap and request changes. Acknowledged outcomes remain available to the HTTP handler while post-commit logging or cleanup finishes. No cloud operation took place for this amendment.

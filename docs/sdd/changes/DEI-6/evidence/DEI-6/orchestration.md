@@ -45,3 +45,14 @@ outage regression passed. These probes used synthetic fixture data.
 The refreshed local suite passed 55 tests. The OpenAPI artifact matches the
 app-generated schema. See the [runbook](../../../../../operations/cdke-cloud-runbook.md#prediction-transactions)
 for the two HTTP 503 codes and operator reconciliation.
+
+### Confirmed outcome and request correlation follow-up
+
+Real PostgreSQL tests also paused the worker after commit acknowledgement.
+The HTTP deadline returned the known response while the logger was still
+paused. The durable event matched the original request ID. Reusing that
+ID for a second write returned the existing invalid_request_id validation
+error and left only the first gap and event. The corresponding CKAN
+source-failure replay kept one event. These tests used synthetic requests
+and do not affect the frozen evaluation receipts. The full local suite
+passed 57 tests with the follow-up.

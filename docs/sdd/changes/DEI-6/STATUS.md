@@ -160,6 +160,11 @@ this finding. Jira read-back showed all 14 members in To Do.
 ## Approved timeout amendment
 
 Katherine approved the exact DEI-6 SPEC and common PLAN diff on
-2 December 2026. The current 15-file approval bundle is
-c098dfe10ec3ebe657580aed66333e352abf69c642b88bfb93029748001cbc95. The amended AC-04 needs fresh implementation and review evidence.
+2 December 2026. The approved Windows patch produced the bundle
+c098dfe10ec3ebe657580aed66333e352abf69c642b88bfb93029748001cbc95.
+The canonical Git bundle is
+e4f6404512e4aafc22e1ead71170f599cb34bc6e30ac2d1a2dc5fa40a3b443ad.
+Only the two approved files changed line endings from the applied
+Windows representation to LF. Their normalized content is identical.
+Amended AC-04 passed local validation and its independent recheck is in progress.
 The previous review and execution records remain historical receipts.
