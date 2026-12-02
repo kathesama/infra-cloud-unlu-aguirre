@@ -197,7 +197,14 @@ For reconciliation, use the existing PostgreSQL operator access and
 look up the exact request ID in request_events. This includes the
 source-failure event when CDKE has already verified a genuine gap.
 A missing event while PostgreSQL may still be finishing leaves the
-outcome unresolved. Use a distinct request ID per attempt.
+outcome unresolved. Use a distinct request ID per attempt. An operational
+request that reuses an already committed ID returns HTTP 400 with
+invalid_request_id and rolls back its provisional writes. The previous
+event retains its original correlation.
+
+When PostgreSQL has already acknowledged a commit within the budget,
+the handler can return the known outcome while the worker finishes
+post-commit logging or local cleanup.
 [PostgreSQL simple query flow](https://www.postgresql.org/docs/16/protocol-flow.html) and
 [Psycopg client-side binding](https://www.psycopg.org/psycopg3/docs/advanced/cursors.html#client-side-binding-cursors).
 

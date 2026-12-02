@@ -74,7 +74,7 @@ def commit_prediction(connection, deadline_at):
         )
 
 
-def persist_prediction(connection, deadline_at):
+def persist_prediction(connection, deadline_at, prediction):
     current = deadline.get()
     if current is not None:
         current.start_commit(PERSISTENCE_RESERVE_S)
@@ -90,6 +90,8 @@ def persist_prediction(connection, deadline_at):
                     current.reject_commit()
                 raise
         raise PersistenceOutcomeUnknown("PostgreSQL commit could not be confirmed") from exc
+    if current is not None:
+        current.acknowledge_commit(prediction)
 
 
 def compose_predict(connect, embedder, source, gateway, budget, instructions, threshold, *, connect_evaluator=None):
@@ -137,14 +139,10 @@ def compose_predict(connect, embedder, source, gateway, budget, instructions, th
                 # Commit the genuine gap and CKAN failure together. Other failures roll back.
                 lookup_failure = exc
             if not evaluation_mode and lookup_failure is None:
-                connection.execute(
-                    "INSERT INTO request_events (request_id,question_hash,corpus_version,inference_profile,outcome) "
-                    "VALUES (%s,%s,%s,%s,%s) ON CONFLICT (request_id) DO NOTHING",
-                    (request_id, question_hash, corpus_version, model, result["outcome"]),
-                )
+                gap_store.record_request_event(question_hash, corpus_version, model, result["outcome"])
             time_left(60)
             if commit_by is not None:
-                persist_prediction(connection, commit_by)
+                persist_prediction(connection, commit_by, result if lookup_failure is None else None)
         if lookup_failure is not None:
             raise lookup_failure
         event = {"event": "cdke_prediction", "request_id": request_id, "corpus_version": corpus_version,

@@ -7,6 +7,10 @@ import hashlib
 from psycopg.types.json import Jsonb
 
 
+class DuplicateRequestId(ValueError):
+    """An accepted write can only own one durable event for its request ID."""
+
+
 class PostgresGapStore:
     def __init__(self, connection, *, request_id=None):
         self.connection = connection
@@ -70,20 +74,26 @@ class PostgresGapStore:
             cursor.execute("UPDATE knowledge_gaps SET status='abstained',resolved_at=now() WHERE id=%s", (gap_id,))
         return "abstained"
 
+    def record_request_event(self, question_hash, corpus_version, profile, outcome, *, error_type=None,
+                             fallback_request_id=None):
+        identifier = self.request_id if self.request_id is not None else fallback_request_id
+        inserted = self.connection.execute(
+            "INSERT INTO request_events "
+            "(request_id,question_hash,corpus_version,inference_profile,outcome,error_type) "
+            "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (request_id) DO NOTHING",
+            (identifier, question_hash, corpus_version, profile, outcome, error_type),
+        )
+        if self.request_id is not None and inserted.rowcount != 1:
+            raise DuplicateRequestId("X-Request-ID already identifies a committed request")
+
     def record_source_failure(self, gap_id, source_name) -> str:
         with self.connection.transaction(), self.connection.cursor() as cursor:
             status, question_hash, corpus_version = self._locked_gap(cursor, gap_id)
             if status != "open":
                 return "already_" + status
-            request_id = self.request_id
-            if request_id is None:
-                source_ref = hashlib.sha256(source_name.encode()).hexdigest()
-                request_id = f"ckan-source-failure:{gap_id}:{source_ref}"
-            cursor.execute(
-                "INSERT INTO request_events "
-                "(request_id,question_hash,corpus_version,inference_profile,outcome,error_type) "
-                "VALUES (%s,%s,%s,'ckan','source_failure','ckan_unavailable') "
-                "ON CONFLICT (request_id) DO NOTHING",
-                (request_id, question_hash, corpus_version),
+            source_ref = hashlib.sha256(source_name.encode()).hexdigest()
+            self.record_request_event(
+                question_hash, corpus_version, "ckan", "source_failure", error_type="ckan_unavailable",
+                fallback_request_id=f"ckan-source-failure:{gap_id}:{source_ref}",
             )
         return "open"

@@ -123,16 +123,19 @@ def test_ac03_ac04_transaction_rolls_back_outage_and_frozen_requests_are_read_on
         assert conn.execute("SELECT request_id, outcome, error_type FROM request_events").fetchone() == (
             "fixture-ckan-source-failure", "source_failure", "ckan_unavailable",
         )
+    repeated_source = client.post("/predict", json=data, headers={"X-Request-ID": "fixture-ckan-source-failure"})
+    assert repeated_source.status_code == 400 and repeated_source.json()["error"]["code"] == "invalid_request_id"
+    assert totals() == (1, 0, 1)
     ckan_down = False
 
     generator.outage = False
     ok = client.post("/predict", json=data)
     assert ok.status_code == 200 and ok.json()["citations"][0]["source_id"] == "fixture-id"
-    assert totals() == (1, 1, 2) and len(fetched) == 3 and len(selections) == 2
+    assert totals() == (1, 1, 2) and len(fetched) == 4 and len(selections) == 2
 
     frozen = client.post("/predict", json={**data, "evaluation_mode": True})
     assert frozen.json()["outcome"] == "abstained"
-    assert totals() == (1, 1, 2) and len(fetched) == 3 and len(selections) == 2
+    assert totals() == (1, 1, 2) and len(fetched) == 4 and len(selections) == 2
 
 def test_expired_commit_is_rejected_by_the_real_database(pg, monkeypatch):
     entered, release, finished = Event(), Event(), Event()
@@ -199,11 +202,11 @@ def test_expired_commit_is_rejected_by_the_real_database(pg, monkeypatch):
         assert conn.execute("SELECT count(*) FROM request_events").fetchone() == (0,)
 
 def prediction_with_provisional_gap(pg, monkeypatch, *, timeout=2):
-    def recover(*_args, enrich, request_id, **_kwargs):
-        gap = enrich(question="fixture", corpus_version="v0")
+    def recover(*_args, enrich, request_id, corpus_version, **_kwargs):
+        gap = enrich(question="fixture", corpus_version=corpus_version)
         return {
             "request_id": request_id, "outcome": "abstained", "gap_id": gap["gap_id"], "answer": None,
-            "citations": [], "corpus_version": "v0", "model": MODEL_ALIASES[0],
+            "citations": [], "corpus_version": corpus_version, "model": MODEL_ALIASES[0],
         }
 
     monkeypatch.setattr(server, "run_flow", recover)
@@ -292,3 +295,45 @@ def test_ac04_deadline_while_commit_acknowledgement_is_pending(pg, monkeypatch):
         finally:
             release.set()
             assert finished.wait(3)
+
+
+
+def test_ac04_deadline_returns_already_confirmed_result_while_logging_is_pending(pg, monkeypatch):
+    logging_started, release, finished = Event(), Event(), Event()
+
+    def delayed_log(*_):
+        logging_started.set()
+        try:
+            assert release.wait(5)
+        finally:
+            finished.set()
+
+    monkeypatch.setattr(server, "LOGGER", SimpleNamespace(info=delayed_log))
+    request_id = "fixture-acknowledged-commit"
+    with prediction_with_provisional_gap(pg, monkeypatch, timeout=0.75) as client:
+        try:
+            response = client.post("/predict", headers={"X-Request-ID": request_id}, json={
+                "question": "fixture", "corpus_version": "v0", "model": MODEL_ALIASES[0],
+            })
+            assert logging_started.is_set() and not finished.is_set() and response.status_code == 200
+            assert response.headers["X-Request-ID"] == request_id
+            assert response.json()["outcome"] == "abstained"
+            with pg() as conn:
+                assert conn.execute("SELECT request_id FROM request_events").fetchall() == [(request_id,)]
+        finally:
+            release.set()
+            assert finished.wait(3)
+
+
+def test_ac04_reused_request_id_cannot_commit_an_uncorrelatable_gap(pg, monkeypatch):
+    request_id = "fixture-reused-request-id"
+    with prediction_with_provisional_gap(pg, monkeypatch) as client:
+        for version, status in (("v0", 200), ("v1", 400)):
+            response = client.post("/predict", headers={"X-Request-ID": request_id}, json={
+                "question": "fixture", "corpus_version": version, "model": MODEL_ALIASES[0],
+            })
+            assert response.status_code == status and response.headers["X-Request-ID"] == request_id
+        assert response.json()["error"]["code"] == "invalid_request_id"
+    with pg() as conn:
+        assert conn.execute("SELECT corpus_version FROM knowledge_gaps").fetchall() == [("v0",)]
+        assert conn.execute("SELECT request_id, corpus_version FROM request_events").fetchall() == [(request_id, "v0")]

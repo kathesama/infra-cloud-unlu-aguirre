@@ -198,6 +198,7 @@ def test_predict_explicitly_owns_commit_after_dependent_work(monkeypatch):
         def execute(self, sql, *_):
             if sql == "SELECT clock_timestamp()":
                 return self
+            return SimpleNamespace(rowcount=1)
 
         def fetchone(self):
             return (datetime.now(timezone.utc),)
@@ -231,6 +232,7 @@ def test_expired_prediction_closes_without_sending_commit(monkeypatch):
                 return self
             inserting.set()
             release.wait(3)
+            return SimpleNamespace(rowcount=1)
 
         def fetchone(self):
             return (datetime.now(timezone.utc),)

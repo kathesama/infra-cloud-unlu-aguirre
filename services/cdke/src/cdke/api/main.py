@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 import psycopg
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from cdke.corpus.gaps import DuplicateRequestId
 from cdke.gateway.client import GatewayUnavailable, GenerationCapacity, GenerationContext, InvalidModelOutput
 from cdke.orchestration.flow import BackendUnavailable
 from cdke.request_deadline import PersistenceOutcomeUnknown, PredictionDeadline, deadline, time_left
@@ -82,6 +83,10 @@ _PREDICT_RESPONSES = {200: _REQUEST_HEADER, **{
 }}
 
 
+_PREDICT_RESPONSES[400]["description"] = (
+    "Invalid or reused request ID (invalid_request_id), or a prompt that exceeds its context budget "
+    "(prompt_budget_exceeded)."
+)
 _PREDICT_RESPONSES[503]["description"] = (
     "Infrastructure unavailable (backend_unavailable), or a synchronous PostgreSQL commit whose "
     "outcome could not be established (persistence_outcome_unknown). The original request ID "
@@ -189,8 +194,16 @@ def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight
         request_budget = PredictionDeadline(request_timeout_s)
         token = deadline.set(request_budget)
         try:
-            with anyio.fail_after(time_left(request_timeout_s)):
-                result = await anyio.to_thread.run_sync(run_prediction, abandon_on_cancel=True)
+            try:
+                with anyio.fail_after(time_left(request_timeout_s)):
+                    result = await anyio.to_thread.run_sync(run_prediction, abandon_on_cancel=True)
+            except TimeoutError:
+                acknowledged = request_budget.acknowledged_commit()
+                if acknowledged is None:
+                    raise
+                if acknowledged.prediction is None:
+                    raise BackendUnavailable("Authorized CKAN lookup failed")
+                result = acknowledged.prediction
             request.state.outcome = result["outcome"]
             with lock:
                 metrics["answered" if result["outcome"] == "answered" else "abstentions"] += 1
@@ -199,6 +212,8 @@ def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight
             with lock:
                 metrics["generation_rejected"] += 1
             return error_response(request_id, exc.status, exc.code, "capacity")
+        except DuplicateRequestId:
+            return error_response(request_id, 400, "invalid_request_id", "validation")
         except (PromptBudgetExceeded, GenerationContext):
             return error_response(request_id, 400, "prompt_budget_exceeded", "context")
         except (GatewayUnavailable, BackendUnavailable, RetrievalUnavailable, PersistenceOutcomeUnknown,

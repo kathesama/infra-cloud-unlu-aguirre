@@ -391,7 +391,7 @@
                 }
               }
             },
-            "description": "Bad Request",
+            "description": "Invalid or reused request ID (invalid_request_id), or a prompt that exceeds its context budget (prompt_budget_exceeded).",
             "headers": {
               "X-Request-ID": {
                 "schema": {
