@@ -230,3 +230,13 @@
 
 - Recorded the independent Changes Requested receipt for `6d1c66a`, including seal, CKAN transaction, E5 contract, credential origin, database roles and candidate CI findings. Preserved the reviewer's publication-formatted Markdown.
 - Moved CR P1 through P6 to Fixed with `bba6159fb2ce1206433fa3b150bb39c5a8b31154` and `e1404808be2da92ac1219e95d7a47d15577f2c8e`. The live PostgreSQL rollout established three scoped database logins. Hosted tests, builds and image smoke passed [on the runtime candidate](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46791475163). The push audit compared 13 commits with the public predecessor and verified that all 32 legacy flags were on 13 unchanged, already-public paths.
+
+## 2026-12-01 | Consolidated independent QA cycle 2
+
+- At `f7d6c14dc809a5400b75aadee86b30afec97bfb9` independent QA verified 43 of 47 criteria and passed P2 and P4. It found the direct evaluator CLI bypass, implicit commit seam, missing timestamped clean publication scan and a discovery outage without invalid-cell disposition. Pre/post checkout status including ignored entries and report digests matched during the cycle. The original independent response was retained.
+- Marked QA P2 and P4 Done based on that Pass. Moved P1, P3, P5 and P6 to Fixed with `2a4ff16adcba2f6a2b1e2706eeb9ca4f426684af`. Five regression cases failed on the previous implementation. After correction, the local Docker-backed suite and [hosted candidate regression](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46795113736) passed with 50 tests, including the late-commit and outage paths. Before publishing that candidate, a separate canonical changed-snapshot scan recorded zero secret or metadata findings.
+
+## 2026-12-01 | Consolidated independent code review cycle 2
+
+- Independent CR passed P2 through P6 at `f7d6c14dc809a5400b75aadee86b30afec97bfb9`. It reproduced the historical unguarded executable and the cross-case rank alignment failure in a partial matrix. Stored the original cycle after matching the pre/post checkout checkpoint.
+- Marked CR P2 through P6 Done based on that Pass. Moved P1 and P7 to Fixed with `2a4ff16adcba2f6a2b1e2706eeb9ca4f426684af`. The historical measurement code remains recoverable at its original revision. The current entry point rejects direct invocation and aligns retained valid metrics to the sealed case IDs. The original four final cells and GCS records were preserved.
