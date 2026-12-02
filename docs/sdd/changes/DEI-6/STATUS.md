@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-14 fixed capacity passed its evidence gate. DEI-9 frozen evaluation is the active train member.
+Phase: DEI-9 frozen evaluation passed its evidence gate. DEI-70 report and consolidated validation are the active train stage.
 
 ## Train snapshot
 
@@ -18,8 +18,8 @@ Phase: DEI-14 fixed capacity passed its evidence gate. DEI-9 frozen evaluation i
 | 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | All four ACs covered, including protected Prometheus scrape, alert firing and recovery, and Grafana log-to-metric correlation | Consolidated train QA and CR |
 | 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | AC-01 and AC-02 covered. KEDA scaled the API from one to three ready replicas and back to one with the gateway profile fixed. | Consolidated train QA and CR |
 | 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | AC-01 and AC-02 covered. All twelve cells measured, with 126 cited successes of 162 and restored KEDA. | Consolidated train QA and CR |
-| 13 | [DEI-9](../DEI-9/SPEC.md) | To Do | 5 ACs, Not Covered | Run the frozen evaluation and independent rubric |
-| 14 | [DEI-70](../DEI-70/SPEC.md) | To Do | 3 ACs, Not Covered | Complete DEI-9 and admit this member in train order |
+| 13 | [DEI-9](../DEI-9/SPEC.md) | To Do | All five ACs covered. Four valid cells, 97 paired responses, kappa 1.00, verified immutable archive and Qwen restoration. | Consolidated train QA and CR |
+| 14 | [DEI-70](../DEI-70/SPEC.md) | To Do | 3 ACs, Not Covered | Complete the report, demo receipts and consolidated evidence checks |
 
 ## Authority and prerequisites
 
@@ -108,3 +108,11 @@ The [capacity receipt](evidence/DEI-14/fixed-capacity.md) records the complete
 matrix and distinguishes six API and 30 gateway rejections from the 126
 successful responses. The GKE deployment returned to the original KEDA
 profile and the temporary fixture objects were gone before admitting DEI-9.
+
+## DEI-9 final evaluation verified
+
+The [evaluation receipt](evidence/DEI-9/evaluation.md) records the four
+valid runs, all 97 blinded response pairs, three typed model-output
+failures, separate retrieval and generation metrics, and six GCS
+generations verified by distinct identities. The original Qwen gateway
+profile and protected route were restored.

@@ -2,3 +2,8 @@
 /models/generation-tokenizers.json text eol=lf
 /prompts/answer-v1.txt text eol=lf
 /tests/test_dei_8.py text eol=lf
+/evaluation/freeze.json text eol=lf
+/evaluation/judge-instructions.md text eol=lf
+/evaluation/protocol.py text eol=lf
+/evaluation/rubric.md text eol=lf
+/evaluation/run_cell.py text eol=lf

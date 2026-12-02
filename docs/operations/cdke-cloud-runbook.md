@@ -165,3 +165,33 @@ unavailability.
 Use a finalization step to restore the captured Helm settings and verify
 the ScaledObject again. Remove only the temporary jobs, script ConfigMap
 and fixture Secret created for this rehearsal.
+
+## Frozen evaluation and restricted custody
+
+The DEI-9 freeze records the original DEI-36 rubric digest, runtime runner
+digest, registered seed and the two agent judge identities. The development
+pilot is the only source for rubric calibration. Verify the development and
+final split bytes against the original seal, including their disjointness.
+Keep final queries, expected answers, unmasked responses and judge reasons
+in restricted operator storage.
+
+Run services/cdke/evaluation/run_cell.py with the verified final inputs
+inside the existing GKE API pod. Use both frozen corpus versions for the
+active model before switching to the next approved 4-bit profile on the
+RTX 5090. Reconcile the protected gateway identity and its image, driver,
+context and weights on each change. The dedicated Docker connector resolves
+generation-edge on its existing private bridge. After recreating a gateway
+container, verify the alias is attached to that bridge before testing the
+protected hostname. Restore the initial model and the same alias after the
+last cell. The runner pins read-only evaluation, compares backed index
+identities and gap and event counts, and records evidence fingerprints
+under both tokenizers. A confirmed infrastructure outage or an essential
+prompt overflow invalidates the affected cell.
+
+After masked scoring in two separate contexts, use
+services/cdke/evaluation/finish.py to generate the sanitized summary and
+per-cell metadata. The archive includes one configuration object, the
+sanitized evaluation summary and four metadata objects. The Kubernetes
+archive job uses cdke-evaluation-writer and cdke-evaluation-reader
+separately. The create-only precondition is generation zero, and the
+independent reader verifies exact bytes, generation and checksum.

@@ -206,3 +206,11 @@
 - Focused RED failed at the missing versioned matrix. The unchanged GREEN checks verified the twelve-cell product, rejected replica drift and excluded capacity and timeout failures from successful throughput. CDKE regression passed 34 tests and the k6 image parsed the script offline.
 - Ran 12 k6 jobs over the authorized hybrid path at fixed replicas with a sealed v1 development input and unchanged RTX 5090 profile. Observed 126 cited responses, six API 429s, 30 gateway 429s, zero timeouts and zero infrastructure failures. The bottleneck in the high-concurrency cells is documented against the protected gateway counters.
 - Restored effective Helm parameters and reconciled the HPA at one ready replica. Verified all owned jobs and temporary test input objects were removed. Both criteria are covered. Preserved Jira states and admitted DEI-9. [Matrix receipt](evidence/DEI-14/fixed-capacity.md).
+
+## 2026-12-01 | Complete the frozen DEI-9 evaluation and archive
+
+- The focused RED failed on the missing evaluation contract. Unchanged seal, denominator, scoring and metadata tests passed in GREEN. The CDKE regression passed 38 tests and the archive guard rejected restricted fields and mismatched run keys.
+- Verified the byte-level DEI-36 seals, selected split sizes and zero exact-title overlap. Froze scoring after the first development pilot reached kappa 1.00. Recorded the two isolated judge identities and retained independent grades privately.
+- Ran all four 25-attempt cells from GKE on the RTX 5090 using the approved AWQ and GPTQ profiles, unchanged evidence selection and read-only corpora. Qwen v1 yielded 17 cited answers and three typed model-output failures. Gemma v1 yielded 20 cited answers. Both had five correct abstentions per cell. Restored the original protected Qwen profile after Gemma.
+- Both judges scored all 97 responses eligible for the rubric. Final kappa was 1.00. Archived six sanitized versioned objects through the existing evaluation identities. The duplicate precondition returned 412, and the separate reader verified all six generations, checksums and bytes.
+- All five criteria are covered. Preserved Jira states and admitted DEI-70. [Evaluation receipt](evidence/DEI-9/evaluation.md).
