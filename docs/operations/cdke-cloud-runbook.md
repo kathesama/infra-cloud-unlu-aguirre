@@ -109,3 +109,32 @@ Prometheus evaluates three rules every 15 seconds. Gateway scrape or runtime
 unavailability, a two-minute abstention rate above 50 percent with at least
 five completed outcomes, or any open gap must persist 30 seconds to fire.
 Review firing and recovery against the controlled development receipt.
+
+## CDKE API autoscaling in GKE
+
+Install the official KEDA chart 2.21.0 in namespace keda with watchNamespace
+set to cdke. Check that the cluster has no unrelated external metrics API
+provider first. The tested CDKE GKE version is Kubernetes 1.36.
+
+    helm upgrade --install cdke-keda keda --repo https://kedacore.github.io/charts --version 2.21.0 --namespace keda --create-namespace --set watchNamespace=cdke --atomic --wait
+
+After the external metrics API is available and Prometheus is healthy,
+enable autoscaling on the existing CDKE Helm release.
+
+    helm upgrade cdke helm/charts/cdke --namespace cdke --reset-then-reuse-values --set api.autoscaling.enabled=true --atomic --wait
+
+The ScaledObject watches the sum of in-flight requests on healthy API scrape
+targets. The target is two requests per API replica with a minimum of one and
+maximum of three. The scale-down stabilization window is 60 seconds. Each
+scale-up step adds at most one API replica per 15 seconds. A missing
+Prometheus result remains a metric error. The OIDC rollout retains the Helm
+release values. The gateway admission limits remain set by the on-premises
+deployment.
+
+Run loadtest/cdke/inflight.py from the CDKE environment with an approved
+answerable development row on standard input. It offers four concurrent
+requests for 95 seconds and writes only aggregate timing and outcome
+evidence. Capture related HPA events, ready replicas and Prometheus readings
+before, during and after the probe. The separate fixed-capacity test uses
+the autoscaling-disabled chart profile and restores the enabled profile
+after its controlled measurements.

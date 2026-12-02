@@ -194,3 +194,9 @@
 - All three alert rules fired and recovered with the planned controls: dedicated tunnel interruption, ten development abstentions and one transient test gap. The connector was restored and the fixture removed.
 - Alloy and Loki delivered the authorized JSON event stream. Grafana returned four ordered events and 3.490879 seconds for the same cited development request and an associated Prometheus series for the answered outcome. Request ID was absent from the Loki index.
 - DEI-12 passed all four criteria. Preserved Jira states and admitted DEI-67. [Runtime receipt](evidence/DEI-12/observability.md).
+
+## 2026-12-01 | Verify DEI-67 autoscaling and stabilization in GKE
+
+- Focused Helm RED failed on the absent ScaledObject. The unchanged test passed on the bounded in-flight Prometheus trigger. Helm lint and all 32 CDKE regression tests passed with Helm available in the runner.
+- Installed the scoped KEDA release into existing GKE capacity and enabled the Helm-owned scaler. The external metrics API became usable. The controlled development probe produced 120 cited answers, a metric above threshold and four rescale events. API readiness went from one to three replicas and returned to one after withdrawal. The gateway and vLLM profile matched the pre-run read-back.
+- Both DEI-67 criteria are covered. Retained Jira states and admitted DEI-14. [Runtime receipt](evidence/DEI-67/autoscaling.md).

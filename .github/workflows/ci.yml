@@ -137,13 +137,13 @@ jobs:
           python-version: "3.12"
       - name: Pull pinned PostgreSQL fixture
         run: docker pull pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+      - uses: azure/setup-helm@v4
       - name: CDKE regression
         run: uv run --python 3.12 --with-requirements services/cdke/requirements-api.txt --with pytest==8.3.4 python -B -m pytest services/cdke/tests -q -p no:cacheprovider
       - name: Build the CDKE API image
         run: docker build -f services/cdke/Dockerfile.api -t cdke-api:ci services/cdke
       - name: Smoke the installed CDKE API contract
         run: docker run --rm --network none --entrypoint python -i cdke-api:ci -B - < services/cdke/scripts/smoke_api_image.py
-      - uses: azure/setup-helm@v4
       - name: Validate the CDKE chart
         run: |
           helm lint helm/charts/cdke

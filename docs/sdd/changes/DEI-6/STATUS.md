@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-12 observability passed its evidence gate. DEI-67 autoscaling is the active train member.
+Phase: DEI-67 autoscaling passed its evidence gate. DEI-14 fixed capacity testing is the active train member.
 
 ## Train snapshot
 
@@ -16,8 +16,8 @@ Phase: DEI-12 observability passed its evidence gate. DEI-67 autoscaling is the 
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | Candidate hosted CI, publication review, and k3s rollout/rollback verified | Consolidated review and default-branch dispatch after merge |
 | 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | All four ACs covered. AC-03 includes a cited answer, abstention and the separately approved GKE enrichment replay with the sealed CKAN snapshot. Live CKAN remains an observed limitation. | Consolidated train QA and CR |
 | 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | All four ACs covered, including protected Prometheus scrape, alert firing and recovery, and Grafana log-to-metric correlation | Consolidated train QA and CR |
-| 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | 2 ACs, Not Covered | Implement and verify the in-flight KEDA autoscaler |
-| 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | 2 ACs, Not Covered | Complete DEI-67 and admit this member in train order |
+| 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | AC-01 and AC-02 covered. KEDA scaled the API from one to three ready replicas and back to one with the gateway profile fixed. | Consolidated train QA and CR |
+| 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | 2 ACs, Not Covered | Run and verify the fixed replica and concurrency matrix |
 | 13 | [DEI-9](../DEI-9/SPEC.md) | To Do | 5 ACs, Not Covered | Complete DEI-14 and admit this member in train order |
 | 14 | [DEI-70](../DEI-70/SPEC.md) | To Do | 3 ACs, Not Covered | Complete DEI-9 and admit this member in train order |
 
@@ -95,3 +95,9 @@ The [GKE observability receipt](evidence/DEI-12/observability.md) covers the
 protected gateway scrape, API measurements, three alert transitions and
 Grafana correlation for a cited development request. DEI-67 can use the
 per-target API in-flight series from the verified Prometheus service.
+
+## DEI-67 KEDA verified
+
+The [autoscaling receipt](evidence/DEI-67/autoscaling.md) records the
+absolute in-flight Prometheus trigger, live HPA events, ready API replica
+expansion and contraction, and the unchanged on-premises capacity.

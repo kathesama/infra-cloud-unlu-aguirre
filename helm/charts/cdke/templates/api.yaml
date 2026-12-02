@@ -36,7 +36,9 @@ kind: Deployment
 metadata:
   name: cdke-api
 spec:
+  {{- if not (dig "autoscaling" "enabled" false $api) }}
   replicas: {{ $api.replicas }}
+  {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: cdke-api
