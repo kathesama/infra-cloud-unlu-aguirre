@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: The accepted amendment passed hosted validation and its independent findings are closed. The consolidated closing verdict is in progress.
+Phase: Consolidated QA and code review passed. The 14-member train is ready for a single PR handoff.
 
 ## Train snapshot
 
@@ -135,7 +135,7 @@ responses and unexpected gateway origins, and separate database privileges.
 The four historical evaluation cells and their original archive are unchanged.
 Independent follow-up and the consolidated PR remain the delivery gate.
 
-## Consolidated handoff blocker
+## Pre-amendment handoff assessment
 
 The [exact candidate CI](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46798010940) passed
 51 tests plus the packaged API, Helm and classroom checks. The
@@ -166,5 +166,21 @@ The canonical Git bundle is
 e4f6404512e4aafc22e1ead71170f599cb34bc6e30ac2d1a2dc5fa40a3b443ad.
 Only the two approved files changed line endings from the applied
 Windows representation to LF. Their normalized content is identical.
-Amended AC-04 passed local validation and its independent recheck is in progress.
+Amended AC-04 passed local and hosted validation and the independent closing review.
 The previous review and execution records remain historical receipts.
+
+## Consolidated closing verdict
+
+The independent QA and code review at d2073b2761440f826774d4f7537e0ac420148577 passed the single-PR
+handoff. QA recorded 47 of 47 criteria covered at this gate. The [exact
+hosted run](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46902960430) passed 57 CDKE tests, the API image contract smoke, chart
+validation and all four coursework jobs. The current candidate has the
+approved synchronous 60-second deadline and a 250 ms persistence reserve
+measured on the local PostgreSQL fixture. The latest runtime evidence in
+GKE applies to the earlier authorized image. The [academic
+report](../../../reports/cdke-final-report.md) retains the original
+runtime and evaluation measurements.
+
+The remaining default-branch validation-only dispatch is a documented
+post-integration task under DEI-69. Jira read-back found all 14 members
+in To Do. Tracker writes and merge are separately controlled.
