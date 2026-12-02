@@ -41,21 +41,37 @@ def verified_cells(directory, freeze):
             raise ValueError("Unexpected hardware or model alias")
         for row in run["cells"]:
             key = alias, row["corpus"]
-            if key in groups or alias != row["model"] or not row["state_unchanged"] or row["fallback"] or not row["read_only"]:
+            state = row["disposition"]
+            if (key in groups or alias != row["model"] or row["fallback"] or not row["read_only"]
+                    or state not in {"valid", "infrastructure", "essential_prompt_overflow"}
+                    or row["state_unchanged"] is False):
                 raise ValueError("Invalid or repeated cell disposition")
+            if state == "valid" and (row["state_unchanged"] is not True or not row["index_identity"]
+                                     or not row["effective_gateway"]):
+                raise ValueError("Valid cell requires verified runtime and corpus observations")
             groups[key] = row
     if set(groups) != {(model, corpus) for model in freeze["model_order"] for corpus in freeze["corpus_order"]}:
         raise ValueError("Unexpected final model/corpus layout")
     for corpus in freeze["corpus_order"]:
         left, right = [groups[alias, corpus] for alias in freeze["model_order"]]
-        if left["index_identity"] != right["index_identity"] or runs[freeze["model_order"][0]]["images"] != runs[freeze["model_order"][1]]["images"]:
-            raise ValueError("Deployed index or application differs by model")
+        if runs[freeze["model_order"][0]]["images"] != runs[freeze["model_order"][1]]["images"]:
+            raise ValueError("Deployed application differs by model")
+        if left["index_identity"] and right["index_identity"] and left["index_identity"] != right["index_identity"]:
+            raise ValueError("Deployed index differs by model")
         if left["disposition"] == right["disposition"] == "valid":
-            a = [(x["case"], x["rank"], x["evidence_hash"]) for x in left["rows"]]
-            b = [(x["case"], x["rank"], x["evidence_hash"]) for x in right["rows"]]
+            a = {x["case"]: (x["rank"], x["evidence_hash"]) for x in left["rows"]}
+            b = {x["case"]: (x["rank"], x["evidence_hash"]) for x in right["rows"]}
             if a != b or len(a) != 25:
                 raise ValueError("Identical retrieval and input evidence could not be established")
     return runs, groups
+
+
+def align_valid_rows(cell, truth):
+    rows = cell["rows"]
+    by_case = {row["case"]: row for row in rows}
+    if len(rows) != len(by_case) or by_case.keys() != truth.keys():
+        raise ValueError("Final cell does not exactly cover the held-out split")
+    return [by_case[case_id] for case_id in truth]
 
 
 def mask(directory, freeze, truth, groups):
@@ -63,9 +79,7 @@ def mask(directory, freeze, truth, groups):
     for (alias, corpus), cell in groups.items():
         if cell["disposition"] != "valid":
             continue
-        if [row["case"] for row in cell["rows"]] != list(truth):
-            raise ValueError("Final cell does not exactly cover the held-out split")
-        for row in cell["rows"]:
+        for row in align_valid_rows(cell, truth):
             if row["http"] == 200:
                 candidates.append((alias, corpus, row["case"], row["output"]))
     random.Random(freeze["seed"]).shuffle(candidates)
@@ -93,12 +107,11 @@ def mask(directory, freeze, truth, groups):
 
 def build_archive(directory, freeze, truth, runs, groups):
     identifiers = read(directory / "final.mask.private.json")
-    expected = Counter(
-        (alias, corpus, row["case"])
-        for (alias, corpus), cell in groups.items()
-        if cell["disposition"] == "valid"
-        for row in cell["rows"] if row["http"] == 200
-    )
+    valid_rows = {key: align_valid_rows(cell, truth) for key, cell in groups.items()
+                  if cell["disposition"] == "valid"}
+    expected = Counter((alias, corpus, row["case"])
+                       for (alias, corpus), rows in valid_rows.items()
+                       for row in rows if row["http"] == 200)
     masked = Counter((item["model"], item["corpus"], item["question_id"]) for item in identifiers.values())
     if masked != expected:
         raise ValueError("Masked response coverage differs from the valid cells")
@@ -120,7 +133,8 @@ def build_archive(directory, freeze, truth, runs, groups):
     policy = read(ROOT / "sufficiency-policy.json")
     results = []
     for (alias, corpus), cell in groups.items():
-        run, rows = runs[alias], cell["rows"]
+        run = runs[alias]
+        rows = valid_rows.get((alias, corpus), cell["rows"])
         provenance = read(SERVICE / "corpus" / "manifests" / (corpus + ".json"))
         manifest = tokenizers[alias]
         metadata = check_metadata({
@@ -131,10 +145,13 @@ def build_archive(directory, freeze, truth, runs, groups):
             "rubric_sha256": freeze["hashes"]["sealed_rubric"],
             "embedding": {"id": policy["embedding_model_id"], "revision": policy["embedding_revision"],
                           "image_digest": run["images"]["cdke-e5"]},
-            "model": {"alias": alias, **cell["effective_gateway"]}, "runtime": run["gpu"], "driver": run["driver"],
+            "model": {"alias": alias, "gateway_observed": bool(cell["effective_gateway"]), **cell["effective_gateway"]},
+            "runtime": run["gpu"], "driver": run["driver"],
             "quantization": "AWQ 4 bits, group 128" if alias.startswith("qwen") else "GPTQ 4 bits, group 128",
             "corpus": {"version": corpus, "snapshot_identity": provenance["source_manifest_sha256"]},
-            "index": {**cell["index_identity"], "projection_sha256": provenance["index_sha256"]},
+            "index": {**(cell["index_identity"] or {}),
+                      "live_probe_observed": bool(cell["index_identity"]),
+                      "projection_sha256": provenance["index_sha256"]},
             "parameters": {"temperature": 0, "max_tokens": 192, "stream": False, "fallback": False, "evaluation_mode": True},
             "tokenizer": {"revision": manifest["revision"], "files": manifest["files"]},
             "template": {"file": manifest["template_file"], "sha256": manifest["files"][manifest["template_file"]]["sha256"]},

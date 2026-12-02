@@ -5,6 +5,7 @@ import hashlib
 import json
 import logging
 import os
+from contextlib import closing
 from pathlib import Path
 
 import httpx
@@ -62,7 +63,7 @@ def compose_predict(connect, embedder, source, gateway, budget, instructions, th
         connection_factory = connect if not evaluation_mode or connect_evaluator is None else (
             lambda: connect_evaluator(corpus_version)
         )
-        with connection_factory() as connection:
+        with closing(connection_factory()) as connection:
             connection.read_only = evaluation_mode
             gap_store = PostgresGapStore(connection)
 
@@ -97,7 +98,9 @@ def compose_predict(connect, embedder, source, gateway, budget, instructions, th
                     "VALUES (%s,%s,%s,%s,%s) ON CONFLICT (request_id) DO NOTHING",
                     (request_id, question_hash, corpus_version, model, result["outcome"]),
                 )
+            # A prediction that expires before this boundary closes an uncommitted transaction.
             time_left(60)
+            connection.commit()
         if lookup_failure is not None:
             raise lookup_failure
         event = {"event": "cdke_prediction", "request_id": request_id, "corpus_version": corpus_version,
@@ -161,10 +164,12 @@ def build_app():
     embeddings = EmbeddingsClient(e5_url)
 
     def connect(user="cdke_app", password=database_password):
+        remaining = time_left(60)
+        budget_ms = max(1, int(remaining * 1000))
         return psycopg.connect(
             host=env.get("POSTGRES_HOST", "cdke-postgres"), dbname=env.get("POSTGRES_DB", "cdke"),
-            user=user, password=password, connect_timeout=4,
-            options="-c statement_timeout=5000",
+            user=user, password=password, connect_timeout=max(2, min(4, int(remaining))),
+            options=f"-c statement_timeout={min(5000, budget_ms)} -c idle_in_transaction_session_timeout={budget_ms}",
         )
 
     def ready():

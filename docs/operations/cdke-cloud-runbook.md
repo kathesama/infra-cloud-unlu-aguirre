@@ -193,8 +193,15 @@ and final.json. To launch the approved runner supply --model, --kubeconfig,
 --context, --runtime-receipt and --output-directory. The runtime receipt
 records the operator-verified model, driver, GPU and deployed image identities.
 The launcher sends the verified minimal projection over stdin into the running
-GKE API pod. The in-pod entry point rechecks the projection and frozen runner
-identity before using its assigned evaluator role. Reuse the original final
+GKE API pod. The in-pod entry point and the measurement function both
+verify the registered projection. The guarded runner binds each corpus
+to its own database role and rejects direct CLI invocation. The historical
+engine bytes remain in the evaluation commit's Git object. Its original
+digest in freeze.json continues to identify the archived run.
+Gateway discovery and database outages invalidate affected cells. When
+discovery or the index probe never completed, metadata records the missing
+observation. Aggregation joins valid measurements to the sealed truth by
+case ID before calculating retrieval metrics. Reuse the original final
 file as sealed-final.private.json in the output directory for masking and
 aggregation. Existing cell receipts are write-once. Use both frozen corpus versions for the
 active model before switching to the next approved 4-bit profile on the

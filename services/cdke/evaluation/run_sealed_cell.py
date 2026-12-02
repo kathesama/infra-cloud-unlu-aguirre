@@ -1,7 +1,6 @@
 """The GKE-side entry point for the registered final projection."""
 
 import json
-import os
 import sys
 
 import cell_runner
@@ -16,8 +15,6 @@ def main():
         raise ValueError("Unregistered model")
     results = []
     for version in freeze["corpus_order"]:
-        os.environ["POSTGRES_USER"] = "cdke_eval_" + version
-        os.environ["POSTGRES_PASSWORD_FILE"] = os.environ["POSTGRES_EVAL_" + version.upper() + "_PASSWORD_FILE"]
         results.append(cell_runner.evaluate(payload["rows"], model=payload["model"], corpus=version))
     print(json.dumps(results, ensure_ascii=True))
 
