@@ -15,6 +15,7 @@ from cdke.api import server  # noqa: E402
 from cdke.api.main import create_app  # noqa: E402
 from cdke.embeddings.client import EmbeddingsClient  # noqa: E402
 from cdke.embeddings.profile import MODEL_NAME, REVISION  # noqa: E402
+from cdke.retrieval.hybrid import PostgresHybridRetriever  # noqa: E402
 
 
 @pytest.mark.parametrize("payload", [[], {
@@ -27,6 +28,21 @@ def test_malformed_e5_payload_is_a_typed_dependency_error(payload):
     ))
     with pytest.raises(ValueError, match="E5|Embedding"):
         client.embed(["fixture"], input_type="query")
+
+    def predict(*, question, corpus_version, **_):
+        # Invalid E5 data must fail before the retriever needs PostgreSQL.
+        return PostgresHybridRetriever(None, client).search(question, corpus_version=corpus_version)
+
+    with TestClient(create_app(predict)) as api:
+        response = api.post("/predict", headers={"X-Request-ID": "invalid-e5"}, json={
+            "question": "fixture", "corpus_version": "v0", "model": "qwen3-14b-awq",
+        })
+    assert response.status_code == 503
+    assert response.headers["X-Request-ID"] == "invalid-e5"
+    assert response.json() == {
+        "request_id": "invalid-e5",
+        "error": {"code": "backend_unavailable", "type": "infrastructure"},
+    }
 
 
 def test_request_deadline_keeps_slot_until_worker_exits():
