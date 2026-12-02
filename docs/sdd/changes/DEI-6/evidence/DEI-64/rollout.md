@@ -63,3 +63,13 @@ Katherine approved using the sealed CKAN snapshot for DEI-64 AC-03 on 1 December
 - Ran the deployed application code in a one-shot subprocess inside the GKE API pod, routing the HTTP request through its FastAPI ASGI application. The subprocess replayed the sealed metadata at the CKAN transport boundary and used the live PostgreSQL, E5 and Cloudflare-protected Qwen gateway. No Deployment or ingress change was required.
 - Request dei64-replay-56e58109c2a9 returned HTTP 200 in 11.781 seconds with a verified citation. The ordered instrumentation observed one base retrieval, one snapshot lookup, one delta reindex and one delta reevaluation.
 - Read-back confirmed one resolved gap, one delta row with its embedding populated, a matched source and citation, and one answered request event. The v0 and v1 base row and embedding counts were identical before and after. The preserved live CKAN failures remain an operational limitation alongside this replay result.
+
+## Guarded runner development smoke
+
+The [scoped OIDC run](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46795249755)
+deployed the guarded runner revision by digest to the existing approved
+GKE workload. An in-pod readiness probe and a sealed development query
+returned HTTP 200 with the expected citation in 2.924 seconds. The direct
+measurement executable rejected invocation in the deployed image. The
+original four frozen cells and all six archived generations retained
+their original measurement identity.

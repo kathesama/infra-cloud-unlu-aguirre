@@ -240,3 +240,13 @@
 
 - Independent CR passed P2 through P6 at `f7d6c14dc809a5400b75aadee86b30afec97bfb9`. It reproduced the historical unguarded executable and the cross-case rank alignment failure in a partial matrix. Stored the original cycle after matching the pre/post checkout checkpoint.
 - Marked CR P2 through P6 Done based on that Pass. Moved P1 and P7 to Fixed with `2a4ff16adcba2f6a2b1e2706eeb9ca4f426684af`. The historical measurement code remains recoverable at its original revision. The current entry point rejects direct invocation and aligns retained valid metrics to the sealed case IDs. The original four final cells and GCS records were preserved.
+
+## 2026-12-01 | Consolidated independent QA cycle 3
+
+- Reviewed `ad8a4a6ea5366b457ae5de049aa29605206e0c28`. Independent QA observed 46 covered criteria and one partial criterion. P1, P5 and P6 passed and moved to Done. The write boundary P3 persisted in an injected commit stall. Both reviewer artifacts passed the exact before/after checkout, branch, HEAD, and report-digest comparisons.
+- Moved P3 to Fixed with `d85b0356b5b4fbdb97bd85252eda2023157762c7`. A delayed commit in the real PostgreSQL route reproduced a durable write after 503 before the fix. The same regression passed with a server-enforced cutoff, leaving no gap or request event. The local Docker-backed regression passed 51 tests.
+
+## 2026-12-01 | Consolidated independent code review cycle 3
+
+- Independent CR at `ad8a4a6ea5366b457ae5de049aa29605206e0c28` passed P1 and P7. Moved both to Done. The previously resolved findings stayed closed, with the exact candidate CI, guard smoke and prior immutable archive verified.
+- New P8 reproduced the late commit on the normal API path. Moved P8 to Fixed with `d85b0356b5b4fbdb97bd85252eda2023157762c7` after the PostgreSQL deadline and delayed-commit regression passed. The runbook explains the clock boundary and acknowledgement reconciliation.
