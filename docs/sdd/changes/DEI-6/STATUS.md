@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-9 frozen evaluation passed its evidence gate. DEI-70 report and consolidated validation are the active train stage.
+Phase: All 14 member evidence gates passed. The unified train is in consolidated independent QA and CR.
 
 ## Train snapshot
 
@@ -19,7 +19,7 @@ Phase: DEI-9 frozen evaluation passed its evidence gate. DEI-70 report and conso
 | 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | AC-01 and AC-02 covered. KEDA scaled the API from one to three ready replicas and back to one with the gateway profile fixed. | Consolidated train QA and CR |
 | 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | AC-01 and AC-02 covered. All twelve cells measured, with 126 cited successes of 162 and restored KEDA. | Consolidated train QA and CR |
 | 13 | [DEI-9](../DEI-9/SPEC.md) | To Do | All five ACs covered. Four valid cells, 97 paired responses, kappa 1.00, verified immutable archive and Qwen restoration. | Consolidated train QA and CR |
-| 14 | [DEI-70](../DEI-70/SPEC.md) | To Do | 3 ACs, Not Covered | Complete the report, demo receipts and consolidated evidence checks |
+| 14 | [DEI-70](../DEI-70/SPEC.md) | To Do | AC-01 through AC-03 covered by the final report and named evidence review. | Consolidated train QA and CR |
 
 ## Authority and prerequisites
 
@@ -116,3 +116,11 @@ valid runs, all 97 blinded response pairs, three typed model-output
 failures, separate retrieval and generation metrics, and six GCS
 generations verified by distinct identities. The original Qwen gateway
 profile and protected route were restored.
+
+## DEI-70 final report
+
+The [final report](../../../reports/cdke-final-report.md) binds the four
+integration cases, live infrastructure receipts, capacity matrix, cost
+estimate and the immutable evaluation archive. All 14 member-level
+evidence gates are covered. The delivery gate requires the consolidated
+independent QA and CR receipts and the single PR.

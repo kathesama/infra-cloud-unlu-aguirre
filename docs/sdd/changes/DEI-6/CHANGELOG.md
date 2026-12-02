@@ -214,3 +214,9 @@
 - Ran all four 25-attempt cells from GKE on the RTX 5090 using the approved AWQ and GPTQ profiles, unchanged evidence selection and read-only corpora. Qwen v1 yielded 17 cited answers and three typed model-output failures. Gemma v1 yielded 20 cited answers. Both had five correct abstentions per cell. Restored the original protected Qwen profile after Gemma.
 - Both judges scored all 97 responses eligible for the rubric. Final kappa was 1.00. Archived six sanitized versioned objects through the existing evaluation identities. The duplicate precondition returned 412, and the separate reader verified all six generations, checksums and bytes.
 - All five criteria are covered. Preserved Jira states and admitted DEI-70. [Evaluation receipt](evidence/DEI-9/evaluation.md).
+
+## 2026-12-01 | Complete DEI-70 final report and member evidence gates
+
+- Reviewed the hybrid architecture, frozen corpus provenance, exact four integration receipts, the CKAN snapshot exception and the case chronology. The report identifies the historical local evidence, synthetic spike and real deployment.
+- Checked platform deployment, E5, storage restore, the twelve-cell capacity test, monitoring, KEDA and GKE cost assumptions. Cross-checked the six case archive generations, 25,629 bytes, exact successful write and read counts and Class A/B estimate. Documented rollout, temporary resource cleanup and the manual operating window.
+- Reviewed the four frozen evaluation cells, 97 paired responses and artifact checksums. Checked relative links and anchors, absence of sealed inputs and report scope. DEI-70 AC-01 through AC-03 are covered. The next gate is consolidated independent QA and CR.
