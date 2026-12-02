@@ -62,9 +62,20 @@ Rate references: [GKE](https://cloud.google.com/kubernetes-engine/pricing), [E2]
 
 The CDKE Helm chart provides a single PostgreSQL 16 StatefulSet with pgvector 0.8.7, an internal ClusterIP service and a headless service for its pod identity. GKE requests a 10 GiB ReadWriteOnce PVC from the CSI-backed standard-rwo storage class. The k3s overlay requests 2 GiB from local-path. The StatefulSet retains its PVC on scale-down and removal. The storage class deletes the underlying disk when its PVC is explicitly deleted. The PostgreSQL startup and readiness probes use loopback TCP, and the container runs as UID 999 without a service-account token or a published port.
 
-The credential lives in an operator-provisioned Kubernetes Secret named cdke-postgres-auth in the chart namespace. Supply a generated password through its password key. The chart mounts the password read-only and reads it via POSTGRES_PASSWORD_FILE. The chart does not generate or publish credential values. The bootstrap owner is reserved for migrations and the isolated evidence drill.
+The credential lives in an operator-provisioned Kubernetes Secret named cdke-postgres-auth in the chart namespace. Supply a generated password through its password key. The chart mounts the password read-only and reads it via POSTGRES_PASSWORD_FILE. The chart does not generate or publish credential values. Mount the bootstrap owner credential only in PostgreSQL and the operator-controlled index job. Use it for migrations, corpus reconstruction and the isolated evidence drill. The API mounts only cdke-postgres-runtime. Its normal login is cdke_app, which can write gap state, request events and enrichment deltas. Frozen requests and measurement probes use cdke_eval_v0 or cdke_eval_v1. PostgreSQL grants each evaluator only its assigned corpus and the identifiers used for gap and request counts.
 
-Use the verified GKE context for both destinations. Install release cdke in namespace cdke and wait for statefulset/cdke-postgres to be Ready. Confirm that the service is ClusterIP, the claim is Bound and it uses the expected class and size. Apply the SQL files from services/cdke/db/migrations/ in sorted order using psql -X -v ON_ERROR_STOP=1 inside cdke-postgres-0 as the configured owner. Reapply the same files and verify versions 1 and 2, the vector extension and source/corpus version separation. The record ID from the historical index design includes the corpus version.
+Use the verified GKE context for both destinations. Install release cdke in namespace cdke and wait for statefulset/cdke-postgres to be Ready. Confirm that the service is ClusterIP, the claim is Bound and it uses the expected class and size. Apply the SQL files from services/cdke/db/migrations/ in sorted order using psql -X -v ON_ERROR_STOP=1 inside cdke-postgres-0 as the configured owner. Reapply the same files and verify versions 1 through 3, the vector extension and source/corpus version separation. The record ID from the historical index design includes the corpus version.
+
+Before enabling the API for the first time on an existing release, run
+`python -B services/cdke/scripts/prepare_database_roles.py --kubeconfig <file> --context <context>`
+as the database operator. It applies migration 003 to that existing
+StatefulSet and creates the namespaced runtime Secret if needed. Repeating
+this command reuses the existing passwords. It works with the verified k3s
+context as well. Install the PostgreSQL-only release and apply migrations
+001 and 002 first when starting with an empty database. The automated
+application rollout consumes these provisioned credentials and leaves
+bootstrap ownership with the operator.
+
 
 Run the authorized restart and restore drill with disposable rows only. Record the source pod UID, PVC UID, migration versions, row counts and representative digest. Recreate the exact source pod once and wait for Ready. Verify a different pod UID with the same PVC UID and identical fixture contents. Use pg_dump -Fc over a noninteractive kubectl exec with stdout redirected in Bash to the approved private operator destination. Record the final dump SHA-256. Keep the dump outside the repository.
 
@@ -175,8 +186,17 @@ final split bytes against the original seal, including their disjointness.
 Keep final queries, expected answers, unmasked responses and judge reasons
 in restricted operator storage.
 
-Run services/cdke/evaluation/run_cell.py with the verified final inputs
-inside the existing GKE API pod. Use both frozen corpus versions for the
+Check the original seal and both splits locally with
+`python -B services/cdke/evaluation/run_cell.py <sealed-directory> --check-only`.
+The restricted directory contains the original seal.json, development.json
+and final.json. To launch the approved runner supply --model, --kubeconfig,
+--context, --runtime-receipt and --output-directory. The runtime receipt
+records the operator-verified model, driver, GPU and deployed image identities.
+The launcher sends the verified minimal projection over stdin into the running
+GKE API pod. The in-pod entry point rechecks the projection and frozen runner
+identity before using its assigned evaluator role. Reuse the original final
+file as sealed-final.private.json in the output directory for masking and
+aggregation. Existing cell receipts are write-once. Use both frozen corpus versions for the
 active model before switching to the next approved 4-bit profile on the
 RTX 5090. Reconcile the protected gateway identity and its image, driver,
 context and weights on each change. The dedicated Docker connector resolves
@@ -190,7 +210,8 @@ prompt overflow invalidates the affected cell.
 
 After masked scoring in two separate contexts, use
 services/cdke/evaluation/finish.py to generate the sanitized summary and
-per-cell metadata. The archive includes one configuration object, the
+per-cell metadata. A matrix with no scorable responses archives four
+dispositions with no agreement or ranking. The archive includes one configuration object, the
 sanitized evaluation summary and four metadata objects. The Kubernetes
 archive job uses cdke-evaluation-writer and cdke-evaluation-reader
 separately. The create-only precondition is generation zero, and the

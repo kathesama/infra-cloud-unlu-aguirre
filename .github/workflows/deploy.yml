@@ -177,7 +177,7 @@ jobs:
           } >> "$GITHUB_ENV"
           [[ "$CDKE_API_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           [[ "$CDKE_ASSETS_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          [[ "$CDKE_GATEWAY_URL" =~ ^https://[a-z0-9.-]+$ ]]
+          [[ "$CDKE_GATEWAY_URL" == "https://cdke-api.kathesama.ar" ]]
           [[ -n "$CDKE_TFVARS_JSON" ]]
       - uses: google-github-actions/auth@v2
         with:

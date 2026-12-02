@@ -6,7 +6,6 @@ import json
 import logging
 import os
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import httpx
 import psycopg
@@ -18,12 +17,15 @@ from cdke.corpus.gaps import PostgresGapStore
 from cdke.embeddings.client import EmbeddingsClient
 from cdke.embeddings.profile import MODEL_ID, REVISION, validate_unit_vector
 from cdke.gateway.client import GatewayClient
-from cdke.orchestration.flow import BackendUnavailable, run_flow
+from cdke.orchestration.flow import BackendUnavailable, SourceLookupUnavailable, run_flow
+from cdke.request_deadline import time_left
 from cdke.retrieval.budget import MODEL_ALIASES, PromptBudget, load_token_counters
 from cdke.retrieval.hybrid import BRANCH_LIMIT, RESULT_LIMIT, RRF_K, PostgresHybridRetriever
 from cdke.retrieval.sufficiency import extract_field, extract_target, normalized
 
 ROOT = Path("/app")
+GATEWAY_ORIGIN = "https://cdke-api.kathesama.ar"
+FIXTURE_ORIGIN = "http://cdke-generation-stub:8080"
 CATALOG_SHA256 = "f0e4450e1695121b48863089ac3cac0ab0021018694195d95865ace140805bb2"
 LOGGER = logging.getLogger("uvicorn.error")
 
@@ -49,7 +51,7 @@ def delta_index(connection, embedder, version):
     )
 
 
-def compose_predict(connect, embedder, source, gateway, budget, instructions, threshold):
+def compose_predict(connect, embedder, source, gateway, budget, instructions, threshold, *, connect_evaluator=None):
     names = {}
     for row in source.catalog.values():
         title = normalized(row["title"])
@@ -57,7 +59,10 @@ def compose_predict(connect, embedder, source, gateway, budget, instructions, th
 
     def predict(*, question, corpus_version, model, request_id, evaluation_mode):
         question_hash = hashlib.sha256(normalized(question).encode()).hexdigest()
-        with connect() as connection:
+        connection_factory = connect if not evaluation_mode or connect_evaluator is None else (
+            lambda: connect_evaluator(corpus_version)
+        )
+        with connection_factory() as connection:
             connection.read_only = evaluation_mode
             gap_store = PostgresGapStore(connection)
 
@@ -74,19 +79,27 @@ def compose_predict(connect, embedder, source, gateway, budget, instructions, th
                 return {"outcome": status, "gap_id": gap["id"]}
 
             # The outer transaction rolls back new gap and index writes on backend or model failure.
-            result = run_flow(
-                question, corpus_version=corpus_version, model=model, request_id=request_id,
-                retriever=PostgresHybridRetriever(connection, embedder), threshold=threshold,
-                enrich=enrich, index_delta=lambda version: delta_index(connection, embedder, version),
-                generate=gateway.generate, budget=budget, instructions=instructions,
-                allow_enrichment=not evaluation_mode,
-            )
-            if not evaluation_mode:
+            lookup_failure = None
+            try:
+                result = run_flow(
+                    question, corpus_version=corpus_version, model=model, request_id=request_id,
+                    retriever=PostgresHybridRetriever(connection, embedder), threshold=threshold,
+                    enrich=enrich, index_delta=lambda version: delta_index(connection, embedder, version),
+                    generate=gateway.generate, budget=budget, instructions=instructions,
+                    allow_enrichment=not evaluation_mode,
+                )
+            except SourceLookupUnavailable as exc:
+                # Commit the genuine gap and CKAN failure together. Other failures roll back.
+                lookup_failure = exc
+            if not evaluation_mode and lookup_failure is None:
                 connection.execute(
                     "INSERT INTO request_events (request_id,question_hash,corpus_version,inference_profile,outcome) "
                     "VALUES (%s,%s,%s,%s,%s) ON CONFLICT (request_id) DO NOTHING",
                     (request_id, question_hash, corpus_version, model, result["outcome"]),
                 )
+            time_left(60)
+        if lookup_failure is not None:
+            raise lookup_failure
         event = {"event": "cdke_prediction", "request_id": request_id, "corpus_version": corpus_version,
                  "model": model, "outcome": result["outcome"]}
         if result.get("generation"):
@@ -128,25 +141,29 @@ def build_app():
     model_profiles = json.loads((root / "models/generation-gateway.json").read_bytes())
     if set(model_profiles) != set(MODEL_ALIASES):
         raise ValueError("Unexpected generation profiles")
-    database_password = credential(env, "POSTGRES_PASSWORD_FILE")
-    gateway_bearer = credential(env, "GATEWAY_TOKEN_FILE")
     url = env["GATEWAY_URL"]
-    if urlsplit(url).scheme == "https":
-        access = (credential(env, "ACCESS_ID_FILE"), credential(env, "ACCESS_SECRET_FILE"))
-    elif url == "http://cdke-generation-stub:8080":
-        access = None
-    else:
+    if url not in {GATEWAY_ORIGIN, FIXTURE_ORIGIN}:
         raise ValueError("Gateway must use the authorized HTTPS endpoint or isolated fixture")
+    database_password = credential(env, "POSTGRES_PASSWORD_FILE")
+    evaluator_passwords = {
+        version: credential(env, "POSTGRES_EVAL_" + version.upper() + "_PASSWORD_FILE")
+        for version in ("v0", "v1")
+    }
+    gateway_bearer = credential(env, "GATEWAY_TOKEN_FILE")
+    if url == GATEWAY_ORIGIN:
+        access = (credential(env, "ACCESS_ID_FILE"), credential(env, "ACCESS_SECRET_FILE"))
+    else:
+        access = None
     gateway = GatewayClient(url, gateway_bearer, model_profiles, access=access)
     source = CkanClient(json.loads(checked_bytes(Path(env["CDKE_CATALOG_FILE"]), CATALOG_SHA256)))
     budget = PromptBudget(load_token_counters(Path(env["CDKE_TOKENIZER_ROOT"]), profile_path))
     e5_url = env.get("E5_URL", "http://cdke-e5:8080")
     embeddings = EmbeddingsClient(e5_url)
 
-    def connect():
+    def connect(user="cdke_app", password=database_password):
         return psycopg.connect(
             host=env.get("POSTGRES_HOST", "cdke-postgres"), dbname=env.get("POSTGRES_DB", "cdke"),
-            user=env.get("POSTGRES_USER", "cdke_owner"), password=database_password, connect_timeout=4,
+            user=user, password=password, connect_timeout=4,
             options="-c statement_timeout=5000",
         )
 
@@ -163,5 +180,8 @@ def build_app():
         with connect() as connection:
             return connection.execute("SELECT count(*) FROM knowledge_gaps WHERE status='open'").fetchone()[0]
 
-    predict = compose_predict(connect, embeddings, source, gateway, budget, instructions, policy["similarity_threshold"])
+    predict = compose_predict(
+        connect, embeddings, source, gateway, budget, instructions, policy["similarity_threshold"],
+        connect_evaluator=lambda version: connect("cdke_eval_" + version, evaluator_passwords[version]),
+    )
     return create_app(predict, ready=ready, open_gap_count=gap_count, max_inflight=int(env.get("API_MAX_INFLIGHT", "8")))

@@ -10,6 +10,9 @@ from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
+from cdke.request_deadline import time_left
+
+
 BASE = "https://datos.gob.ar/api/3/action/package_show?"
 MAX_BODY_BYTES = 16 * 1024 * 1024
 LICENSE = "Creative Commons Attribution 4.0"
@@ -87,7 +90,7 @@ class CkanClient:
         catalog_row = self.catalog[name]
         url = package_url(name)
         try:
-            raw = self.fetch_bytes(url, 30.0)
+            raw = self.fetch_bytes(url, time_left(30.0))
         except OSError as error:
             raise SourceUnavailable("CKAN request failed") from error
         try:

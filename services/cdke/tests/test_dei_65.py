@@ -79,7 +79,7 @@ def test_ac03_replay_and_rebuild_one_version_from_its_snapshot(fixture_db):
         query(migration.read_text(encoding="utf-8"))
     assert query("SELECT COALESCE(to_regclass('public.schema_migrations')::text, 'missing')") == "schema_migrations"
     assert query("SELECT extversion FROM pg_extension WHERE extname = 'vector'") == "0.8.7"
-    assert query("SELECT array_agg(version ORDER BY version)::text FROM schema_migrations") == "{1,2}"
+    assert query("SELECT array_agg(version ORDER BY version)::text FROM schema_migrations") == "{1,2,3}"
     for table in ("corpus_records", "knowledge_gaps", "request_events", "evaluation_runs"):
         assert query(f"SELECT to_regclass('public.{table}')") == table
 
@@ -110,3 +110,31 @@ def test_ac03_replay_and_rebuild_one_version_from_its_snapshot(fixture_db):
     assert query(readback) == expected.splitlines()[0]
     query(v1)
     assert query(readback) == expected
+
+
+
+def test_runtime_and_evaluation_privileges(fixture_db):
+    query = fixture_db
+    for migration in sorted(MIGRATIONS.glob("*.sql")):
+        query(migration.read_text(encoding="utf-8"))
+    for version in ("v0", "v1", "v0-gap-0123456789ab"):
+        query(snapshot_projection(version)[1])
+    for version in ("v0", "v1"):
+        role = "cdke_eval_" + version
+        assert query(f"SET ROLE {role}; SELECT corpus_version FROM corpus_records") == version
+        assert query(f"SET ROLE {role}; SELECT count(*) FROM knowledge_gaps") == "0"
+        with pytest.raises(subprocess.CalledProcessError, match="returned non-zero"):
+            query(f"SET ROLE {role}; UPDATE corpus_records SET embedding = NULL")
+        with pytest.raises(subprocess.CalledProcessError, match="returned non-zero"):
+            query(f"SET ROLE {role}; SELECT question_hash FROM knowledge_gaps")
+    assert query("SET ROLE cdke_app; SELECT count(*) FROM corpus_records") == "3"
+    assert query(
+        "SET ROLE cdke_app; UPDATE corpus_records SET embedding = NULL "
+        "WHERE corpus_version = 'v0-gap-0123456789ab' RETURNING corpus_version"
+    ) == "v0-gap-0123456789ab"
+    assert not query(
+        "SET ROLE cdke_app; UPDATE corpus_records SET embedding = NULL "
+        "WHERE corpus_version = 'v0' RETURNING corpus_version"
+    )
+    with pytest.raises(subprocess.CalledProcessError, match="returned non-zero"):
+        query("SET ROLE cdke_app; DROP TABLE corpus_records")

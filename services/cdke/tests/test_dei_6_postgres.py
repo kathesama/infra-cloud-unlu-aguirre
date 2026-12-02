@@ -38,9 +38,9 @@ def pg():
         ip, port = subprocess.check_output(["docker", "port", name, "5432/tcp"], text=True).strip().rsplit(":", 1)
         assert ip == "127.0.0.1"
 
-        def connect():
+        def connect(role=None):
             return psycopg.connect(host=ip, port=port, user="postgres", password=password,
-                                   dbname="fixture", connect_timeout=2)
+                                   dbname="fixture", connect_timeout=2, options=f"-c role={role}" if role else None)
 
         for _ in range(30):
             try:
@@ -64,10 +64,13 @@ def test_ac01_published_openapi_matches_factory():
 def test_ac03_ac04_transaction_rolls_back_outage_and_frozen_requests_are_read_only(pg):
     catalog = [{"name": "fixture", "title": "Archivo", "id": "fixture-id"}]
     fetched = []
+    ckan_down = False
     selections = []
 
     def fetch(*_):
         fetched.append(True)
+        if ckan_down:
+            raise OSError("fixture source unavailable")
         return json.dumps({"success": True, "result": {
             **catalog[0], "private": False, "state": "active", "metadata_modified": "2026-01-01",
             "license_id": "Creative Commons Attribution 4.0", "dataset_publisher_name": "Biblioteca",
@@ -88,8 +91,9 @@ def test_ac03_ac04_transaction_rolls_back_outage_and_frozen_requests_are_read_on
 
     generator = Generator()
     app = create_app(compose_predict(
-        pg, E5(), CkanClient(catalog, fetch_bytes=fetch), generator,
+        lambda: pg("cdke_app"), E5(), CkanClient(catalog, fetch_bytes=fetch), generator,
         PromptBudget(dict.fromkeys(MODEL_ALIASES, lambda _: 100)), "Use evidence", 0.852,
+        connect_evaluator=lambda version: pg("cdke_eval_" + version),
     ))
     client = TestClient(app)
     data = {"question": 'Quien publica "Archivo"?', "corpus_version": "v1", "model": MODEL_ALIASES[0]}
@@ -105,12 +109,23 @@ def test_ac03_ac04_transaction_rolls_back_outage_and_frozen_requests_are_read_on
     assert rejected.status_code == 503
     assert rejected.json()["error"]["code"] == "backend_unavailable"
     assert "answer" not in rejected.json() and totals() == (0, 0, 0)
+    ckan_down = True
+
+    source_failed = client.post("/predict", json=data)
+    assert source_failed.status_code == 503
+    assert totals() == (1, 0, 1)
+    with pg() as conn:
+        assert conn.execute("SELECT status FROM knowledge_gaps").fetchone() == ("open",)
+        assert conn.execute("SELECT outcome, error_type FROM request_events").fetchone() == (
+            "source_failure", "ckan_unavailable",
+        )
+    ckan_down = False
 
     generator.outage = False
     ok = client.post("/predict", json=data)
     assert ok.status_code == 200 and ok.json()["citations"][0]["source_id"] == "fixture-id"
-    assert totals() == (1, 1, 1) and len(fetched) == 2 and len(selections) == 2
+    assert totals() == (1, 1, 2) and len(fetched) == 3 and len(selections) == 2
 
     frozen = client.post("/predict", json={**data, "evaluation_mode": True})
     assert frozen.json()["outcome"] == "abstained"
-    assert totals() == (1, 1, 1) and len(fetched) == 2 and len(selections) == 2
+    assert totals() == (1, 1, 2) and len(fetched) == 3 and len(selections) == 2

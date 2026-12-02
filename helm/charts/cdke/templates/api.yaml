@@ -133,9 +133,13 @@ spec:
             - name: POSTGRES_DB
               value: {{ .Values.postgres.database | quote }}
             - name: POSTGRES_USER
-              value: {{ .Values.postgres.owner | quote }}
+              value: cdke_app
             - name: POSTGRES_PASSWORD_FILE
               value: /run/postgres/password
+            - name: POSTGRES_EVAL_V0_PASSWORD_FILE
+              value: /run/postgres/eval-v0
+            - name: POSTGRES_EVAL_V1_PASSWORD_FILE
+              value: /run/postgres/eval-v1
             - name: GATEWAY_URL
               value: {{ required "api.gatewayURL is required" $api.gatewayURL | quote }}
             - name: GATEWAY_TOKEN_FILE
@@ -175,11 +179,15 @@ spec:
             sizeLimit: 64Mi
         - name: postgres
           secret:
-            secretName: {{ .Values.postgres.existingSecret | quote }}
+            secretName: cdke-postgres-runtime
             defaultMode: 0440
             items:
-              - key: {{ .Values.postgres.passwordKey | quote }}
+              - key: app
                 path: password
+              - key: eval-v0
+                path: eval-v0
+              - key: eval-v1
+                path: eval-v1
         - name: generation
           {{- if $fixture }}
           secret:

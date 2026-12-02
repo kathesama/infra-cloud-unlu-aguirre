@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from cdke.request_deadline import time_left
+
 
 class GatewayUnavailable(RuntimeError):
     pass
@@ -80,9 +82,10 @@ class GatewayClient:
     async def _request(self, model, messages, request_id):
         expected = self.models[model]
         headers = {**self.headers, "X-Request-ID": request_id}
-        async with asyncio.timeout(self.timeout_s):
+        timeout = time_left(self.timeout_s)
+        async with asyncio.timeout(timeout):
             async with httpx.AsyncClient(base_url=self.url, transport=self.transport,
-                                         timeout=self.timeout_s, trust_env=False) as client:
+                                         timeout=timeout, trust_env=False) as client:
                 discovered = await client.get("/v1/models", headers=headers)
                 if discovered.status_code != 200:
                     raise GatewayUnavailable("Generation model discovery failed")

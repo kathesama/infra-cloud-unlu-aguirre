@@ -7,15 +7,16 @@ from time import monotonic
 from typing import Literal
 from uuid import uuid4
 
+import anyio
 from fastapi import FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 import psycopg
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from starlette.concurrency import run_in_threadpool
 
 from cdke.gateway.client import GatewayUnavailable, GenerationCapacity, GenerationContext, InvalidModelOutput
 from cdke.orchestration.flow import BackendUnavailable
+from cdke.request_deadline import deadline, time_left
 from cdke.retrieval.budget import PromptBudgetExceeded
 from cdke.retrieval.citations import CitationError
 from cdke.retrieval.hybrid import RetrievalUnavailable
@@ -87,8 +88,8 @@ def error_response(request_id, status, code, kind):
     })
 
 
-def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight=8):
-    if max_inflight < 1:
+def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight=8, request_timeout_s=60.0):
+    if max_inflight < 1 or not 0 < request_timeout_s <= 60:
         raise ValueError("Invalid API admission capacity")
     app = FastAPI(title="UNLu CDKE API", version="1.0.0", docs_url=None, redoc_url=None)
     lock = Lock()
@@ -162,8 +163,26 @@ def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight
                 metrics["admission_rejected"] += 1
                 return error_response(request_id, 429, "api_capacity_full", "capacity")
             metrics["inflight"] += 1
+        worker_started = False
+        reservation_released = False
+
+        def run_prediction():
+            nonlocal worker_started
+            with lock:
+                if reservation_released:
+                    return
+                worker_started = True
+            try:
+                time_left(request_timeout_s)
+                return predict(**body.model_dump(), request_id=request_id)
+            finally:
+                with lock:
+                    metrics["inflight"] -= 1
+
+        token = deadline.set(monotonic() + request_timeout_s)
         try:
-            result = await run_in_threadpool(predict, **body.model_dump(), request_id=request_id)
+            with anyio.fail_after(time_left(request_timeout_s)):
+                result = await anyio.to_thread.run_sync(run_prediction, abandon_on_cancel=True)
             request.state.outcome = result["outcome"]
             with lock:
                 metrics["answered" if result["outcome"] == "answered" else "abstentions"] += 1
@@ -181,7 +200,10 @@ def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight
         except (CitationError, InvalidModelOutput):
             return error_response(request_id, 502, "invalid_model_output", "model_output")
         finally:
+            deadline.reset(token)
             with lock:
-                metrics["inflight"] -= 1
+                if not worker_started:
+                    reservation_released = True
+                    metrics["inflight"] -= 1
 
     return app

@@ -6,11 +6,14 @@ import hashlib
 import json
 import random
 import re
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean
 
 from protocol import check_metadata, finite_latency, judge_scores, retrieval_metrics, weighted_kappa
+
+from sealed_inputs import private_directory, read_final_truth, verified_policy
 
 ROOT = Path(__file__).resolve().parent
 SERVICE = ROOT.parent
@@ -90,10 +93,21 @@ def mask(directory, freeze, truth, groups):
 
 def build_archive(directory, freeze, truth, runs, groups):
     identifiers = read(directory / "final.mask.private.json")
-    primary = judge_scores(identifiers, read(directory / "final.primary.json"))
-    independent = judge_scores(identifiers, read(directory / "final.independent.json"))
-    agreement = weighted_kappa([primary[key]["overall"] for key in identifiers],
-                               [independent[key]["overall"] for key in identifiers])
+    expected = Counter(
+        (alias, corpus, row["case"])
+        for (alias, corpus), cell in groups.items()
+        if cell["disposition"] == "valid"
+        for row in cell["rows"] if row["http"] == 200
+    )
+    masked = Counter((item["model"], item["corpus"], item["question_id"]) for item in identifiers.values())
+    if masked != expected:
+        raise ValueError("Masked response coverage differs from the valid cells")
+    primary, independent, agreement = {}, {}, None
+    if identifiers:
+        primary = judge_scores(identifiers, read(directory / "final.primary.json"))
+        independent = judge_scores(identifiers, read(directory / "final.independent.json"))
+        agreement = weighted_kappa([primary[key]["overall"] for key in identifiers],
+                                   [independent[key]["overall"] for key in identifiers])
     overlaps = [key for key in identifiers if primary[key]["scores"] != independent[key]["scores"]]
     write(directory / "final.disagreements.private.json", [
         {"id": key, "primary": primary[key], "independent": independent[key]} for key in overlaps
@@ -175,11 +189,9 @@ def main():
     parser.add_argument("action", choices=("mask", "archive"))
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
-    directory = args.directory.resolve()
-    if directory.is_relative_to(ROOT.parents[2]):
-        raise ValueError("Restricted evaluation data belongs outside the repository")
-    freeze = read(ROOT / "freeze.json")
-    truth = {row["id"]: row for row in read(directory / "sealed-final.private.json")}
+    directory = private_directory(args.directory)
+    freeze = verified_policy()
+    truth = {row["id"]: row for row in read_final_truth(directory / "sealed-final.private.json")}
     runs, cells = verified_cells(directory, freeze)
     if args.action == "mask":
         mask(directory, freeze, truth, cells)

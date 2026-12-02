@@ -12,6 +12,10 @@ class BackendUnavailable(RuntimeError):
     pass
 
 
+class SourceLookupUnavailable(BackendUnavailable):
+    """Evidence was insufficient and the authorized CKAN lookup failed."""
+
+
 def run_flow(question, *, corpus_version, model, request_id, retriever, threshold,
              enrich, index_delta, generate, budget, instructions, allow_enrichment=True):
     def retrieve(delta=None):
@@ -38,7 +42,7 @@ def run_flow(question, *, corpus_version, model, request_id, retriever, threshol
         result["gap_id"] = gap.get("gap_id")
         outcome = gap["outcome"]
         if outcome == "source_failure":
-            raise BackendUnavailable("Authorized CKAN source is unavailable")
+            raise SourceLookupUnavailable("Authorized CKAN source is unavailable")
         if outcome in {"abstained", "already_abstained"}:
             return result
         if outcome not in {"resolved", "already_resolved"}:

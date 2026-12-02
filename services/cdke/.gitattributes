@@ -6,4 +6,4 @@
 /evaluation/judge-instructions.md text eol=lf
 /evaluation/protocol.py text eol=lf
 /evaluation/rubric.md text eol=lf
-/evaluation/run_cell.py text eol=lf
+/evaluation/cell_runner.py text eol=lf
