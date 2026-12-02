@@ -273,3 +273,7 @@
 - The local development benchmark completed 240 real PostgreSQL transactions at 1, 4 and 8 concurrent sessions. The maximum measured guarded commit acknowledgement was 6.497 ms. Cleaned up the isolated container and volume.
 - Focused tests reproduced the prior response and the missing reservation. The complete local suite passed 55 tests after implementation, including real PostgreSQL rejection, successful persistence with delayed or lost acknowledgement, and correlated evidence read-back. Details are in the [orchestration receipt](evidence/DEI-6/orchestration.md#dei-6-ac-04-approved-synchronous-deadline).
 - The existing frozen evaluation and its report retain their historical evidence. Independent review and exact candidate hosted validation are the next delivery gates.
+
+## 2026-12-02 | Prepare amended criterion for independent review
+
+- Moved CR P8 to Fixed for fresh review under the approved amended requirement. The implementation is ed4ce1cebfe2faab4bfece5934e0d1908ca94ce5. The last full QA report retains P3's history, and the separate prior assessment remains in the previous entry. The fresh QA reviews P3 and AC-04 against the approved amendment and current PostgreSQL evidence.
