@@ -73,3 +73,14 @@ returned HTTP 200 with the expected citation in 2.924 seconds. The direct
 measurement executable rejected invocation in the deployed image. The
 original four frozen cells and all six archived generations retained
 their original measurement identity.
+
+## PostgreSQL cutoff candidate smoke
+
+The [scoped GitHub OIDC run](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46798127532) deployed
+`79e755354818425a3fb2b06fd77f05d769180580` to the existing GKE release after the Terraform
+drift check. Internal readiness and a sealed development query against
+v1 returned HTTP 200 with the expected citation in 2.532
+seconds. The normal operational transaction persisted its correlated
+request event. The returned gap identifier was empty. This smoke used
+development queries and verifies the timely commit path. It leaves the
+pending commit acknowledgement ordering documented in the [review](../../REVIEW.md).

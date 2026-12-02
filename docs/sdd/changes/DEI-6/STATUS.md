@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: All 14 member evidence gates passed. The unified train is in consolidated independent QA and CR.
+Phase: Implementation and runtime validation reached all 14 members. The latest independent QA assessment covers 46 of 47 criteria. The consolidated handoff is blocked on DEI-6 AC-04.
 
 ## Train snapshot
 
@@ -12,7 +12,7 @@ Phase: All 14 member evidence gates passed. The unified train is in consolidated
 | 4 | [DEI-7](../DEI-7/SPEC.md) | To Do | 3 ACs covered by provenance, immutable corpus replay and bounded enrichment checks | Consolidated train QA and CR |
 | 5 | [DEI-66](../DEI-66/SPEC.md) | To Do | 3 ACs covered by the pinned CPU image, GKE indexes and measured sizing | Consolidated train QA and CR |
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs covered by live retrieval, replayed development calibration and dual-tokenizer context checks | Consolidated train QA and CR |
-| 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs covered through versioned contract, orchestration and transactional outage checks | Consolidated train QA and CR |
+| 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | AC-01 through AC-03 covered. AC-04 is partial at the commit acknowledgement boundary. | Maintainer decision on a timed-out request with an unconfirmed database result |
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | Candidate hosted CI, publication review, and k3s rollout/rollback verified | Consolidated review and default-branch dispatch after merge |
 | 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | All four ACs covered. AC-03 includes a cited answer, abstention and the separately approved GKE enrichment replay with the sealed CKAN snapshot. Live CKAN remains an observed limitation. | Consolidated train QA and CR |
 | 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | All four ACs covered, including protected Prometheus scrape, alert firing and recovery, and Grafana log-to-metric correlation | Consolidated train QA and CR |
@@ -134,3 +134,25 @@ genuine CKAN evidence gaps during lookup failure, reject malformed E5
 responses and unexpected gateway origins, and separate database privileges.
 The four historical evaluation cells and their original archive are unchanged.
 Independent follow-up and the consolidated PR remain the delivery gate.
+
+## Consolidated handoff blocker
+
+The [exact candidate CI](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46798010940) passed
+51 tests plus the packaged API, Helm and classroom checks. The
+[OIDC rollout](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46798127532) of
+`79e755354818425a3fb2b06fd77f05d769180580` succeeded. A GKE development query returned
+HTTP 200 with its expected citation and a durable request event in
+2.532 seconds. The four original final evaluation
+cells and their archive retain their original measurement identity.
+
+The real PostgreSQL regression rejects a delayed commit submitted
+after expiry. Independent QA and code review identified a different
+ordering under DEI-6 AC-04. PostgreSQL may admit a commit before the
+cutoff, while durability or acknowledgement remains unresolved when
+FastAPI returns its infrastructure response. [Code review](REVIEW.md)
+retains P8. The latest QA assessment retains P3 and requires the
+maintainer's decision on the intended consumer contract. The QA
+report file remains at the last complete artifact because automatic
+review rejected the replacement report write. The approved SPEC and
+PLAN retain their original bytes. PR handoff awaits resolution of
+this finding. Jira read-back showed all 14 members in To Do.

@@ -250,3 +250,14 @@
 
 - Independent CR at `ad8a4a6ea5366b457ae5de049aa29605206e0c28` passed P1 and P7. Moved both to Done. The previously resolved findings stayed closed, with the exact candidate CI, guard smoke and prior immutable archive verified.
 - New P8 reproduced the late commit on the normal API path. Moved P8 to Fixed with `d85b0356b5b4fbdb97bd85252eda2023157762c7` after the PostgreSQL deadline and delayed-commit regression passed. The runbook explains the clock boundary and acknowledgement reconciliation.
+
+## 2026-12-02 | Consolidated independent QA cycle 4 assessment
+
+- Exact candidate `79e755354818425a3fb2b06fd77f05d769180580` completed [51 hosted tests and validation](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46798010940). The independent assessment observed 46 covered criteria, with DEI-6 AC-04 partial. The real Pg test covers rejection if commit reaches the database after expiry. P3 remains unresolved for a commit admitted before the cutoff with persistence or acknowledgement still pending at the HTTP deadline.
+- The first reviewer host stopped before returning a complete QA artifact. A fresh read-only QA independently confirmed the disposition. Automatic review rejected writing that report because it treated three unchanged historical reviewer identifiers as private references. The prior QA artifact and history were preserved. The final qualification is recorded here as an independent assessment without claiming a stored cycle 4 QA artifact.
+
+## 2026-12-02 | Consolidated independent code review cycle 4
+
+- The independent report retained P8 as Fail on `79e755354818425a3fb2b06fd77f05d769180580` and opened no additional findings. The late durability and delayed acknowledgement cases were independently distinguished with an in-memory transaction double. Exact before/after branch, revision, full status and report-input checks matched.
+- The [scoped OIDC workflow](https://github.com/kathesama/infra-cloud-unlu-aguirre/actions/runs/46798127532) successfully rolled out the candidate. A development-only GKE smoke returned the expected citation over the protected path and verified its durable request event. The approved DEI-64 enrichment evidence remains the sealed snapshot replay and the separately recorded live CKAN failure.
+- The remaining issue affects the contract at the request deadline. The train handoff is on hold pending the maintainer's decision. No frozen SPEC, PLAN, final queries, measurements or Jira state changed within this review.
