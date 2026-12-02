@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import Event
 
@@ -194,8 +195,12 @@ def test_predict_explicitly_owns_commit_after_dependent_work(monkeypatch):
         def __exit__(self, *_):
             pytest.fail("Prediction delegated commit to the implicit context manager")
 
-        def execute(self, *_):
-            pass
+        def execute(self, sql, *_):
+            if sql == "SELECT clock_timestamp()":
+                return self
+
+        def fetchone(self):
+            return (datetime.now(timezone.utc),)
 
         def commit(self):
             self.committed = True
@@ -204,6 +209,7 @@ def test_predict_explicitly_owns_commit_after_dependent_work(monkeypatch):
             self.closed = True
 
     connection = Connection()
+    monkeypatch.setattr(server, "commit_prediction", lambda conn, _deadline: conn.commit())
     monkeypatch.setattr(server, "run_flow", lambda *_, **__: {"outcome": "abstained"})
     predict = server.compose_predict(
         lambda: connection, None, SimpleNamespace(catalog={}), SimpleNamespace(generate=None), None, "", 0.5,
@@ -220,9 +226,14 @@ def test_expired_prediction_closes_without_sending_commit(monkeypatch):
     class Connection:
         committed = False
 
-        def execute(self, *_):
+        def execute(self, sql, *_):
+            if sql == "SELECT clock_timestamp()":
+                return self
             inserting.set()
             release.wait(3)
+
+        def fetchone(self):
+            return (datetime.now(timezone.utc),)
 
         def commit(self):
             self.committed = True
@@ -231,6 +242,7 @@ def test_expired_prediction_closes_without_sending_commit(monkeypatch):
             closed.set()
 
     connection = Connection()
+    monkeypatch.setattr(server, "commit_prediction", lambda conn, _deadline: conn.commit())
     monkeypatch.setattr(server, "run_flow", lambda *_, **__: {"outcome": "abstained"})
     predict = server.compose_predict(
         lambda: connection, None, SimpleNamespace(catalog={}), SimpleNamespace(generate=None), None, "", 0.5,

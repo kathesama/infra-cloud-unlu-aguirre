@@ -177,6 +177,19 @@ Use a finalization step to restore the captured Helm settings and verify
 the ScaledObject again. Remove only the temporary jobs, script ConfigMap
 and fixture Secret created for this rehearsal.
 
+### Prediction transactions
+
+Prediction uses one total consumer budget. For operational predictions
+the API reads the PostgreSQL clock and derives a conservative commit cutoff
+from the remaining budget. The driver submits the clock check and COMMIT
+in the same message. PostgreSQL aborts an expired transaction before
+committing its gap, corpus delta or request event. This boundary also
+covers a paused client thread that resumes after an HTTP timeout. A
+missing acknowledgement can obscure an already accepted transaction, and
+the request ID identifies the associated event for reconciliation.
+[PostgreSQL simple query flow](https://www.postgresql.org/docs/16/protocol-flow.html) and
+[Psycopg client-side binding](https://www.psycopg.org/psycopg3/docs/advanced/cursors.html#client-side-binding-cursors).
+
 ## Frozen evaluation and restricted custody
 
 The DEI-9 freeze records the original DEI-36 rubric digest, runtime runner

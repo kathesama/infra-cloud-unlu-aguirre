@@ -6,6 +6,7 @@ import json
 import logging
 import os
 from contextlib import closing
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
@@ -52,6 +53,24 @@ def delta_index(connection, embedder, version):
     )
 
 
+def commit_prediction(connection, deadline_at):
+    # Submit the clock check and COMMIT together. A failed check halts the PostgreSQL message.
+    with psycopg.ClientCursor(connection) as cursor:
+        cursor.execute(
+            """
+            DO $prediction$
+            BEGIN
+                IF clock_timestamp() >= %s THEN
+                    RAISE EXCEPTION 'Prediction deadline expired' USING ERRCODE = '57014';
+                END IF;
+            END;
+            $prediction$;
+            COMMIT
+            """,
+            (deadline_at,),
+        )
+
+
 def compose_predict(connect, embedder, source, gateway, budget, instructions, threshold, *, connect_evaluator=None):
     names = {}
     for row in source.catalog.values():
@@ -65,6 +84,10 @@ def compose_predict(connect, embedder, source, gateway, budget, instructions, th
         )
         with closing(connection_factory()) as connection:
             connection.read_only = evaluation_mode
+            commit_by = None
+            if not evaluation_mode:
+                observed_db_time = connection.execute("SELECT clock_timestamp()").fetchone()[0]
+                commit_by = observed_db_time + timedelta(seconds=time_left(60))
             gap_store = PostgresGapStore(connection)
 
             def enrich(*, question, corpus_version):
@@ -98,9 +121,9 @@ def compose_predict(connect, embedder, source, gateway, budget, instructions, th
                     "VALUES (%s,%s,%s,%s,%s) ON CONFLICT (request_id) DO NOTHING",
                     (request_id, question_hash, corpus_version, model, result["outcome"]),
                 )
-            # A prediction that expires before this boundary closes an uncommitted transaction.
             time_left(60)
-            connection.commit()
+            if commit_by is not None:
+                commit_prediction(connection, commit_by)
         if lookup_failure is not None:
             raise lookup_failure
         event = {"event": "cdke_prediction", "request_id": request_id, "corpus_version": corpus_version,

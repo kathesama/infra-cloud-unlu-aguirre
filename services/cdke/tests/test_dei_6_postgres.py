@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from threading import Event
+from types import SimpleNamespace
 import secrets
 import subprocess
 import sys
@@ -16,6 +18,7 @@ import pytest
 
 SERVICE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SERVICE / "src"))
+from cdke.api import server  # noqa: E402
 from cdke.api.main import create_app  # noqa: E402
 from cdke.api.server import compose_predict  # noqa: E402
 from cdke.corpus.ckan import CkanClient  # noqa: E402
@@ -129,3 +132,65 @@ def test_ac03_ac04_transaction_rolls_back_outage_and_frozen_requests_are_read_on
     frozen = client.post("/predict", json={**data, "evaluation_mode": True})
     assert frozen.json()["outcome"] == "abstained"
     assert totals() == (1, 1, 2) and len(fetched) == 3 and len(selections) == 2
+
+def test_expired_commit_is_rejected_by_the_real_database(pg, monkeypatch):
+    entered, release, finished = Event(), Event(), Event()
+    results = []
+    # Before the fix, the adapter calls the driver's unconditional commit at this boundary.
+    write = getattr(server, "commit_prediction", lambda conn, *_: conn.commit())
+
+    def delayed(connection, *args):
+        entered.set()
+        try:
+            assert release.wait(5)
+            write(connection, *args)
+            results.append("committed")
+        except psycopg.errors.QueryCanceled:
+            results.append("expired")
+            raise
+        finally:
+            finished.set()
+
+    class ConnectionBeforeFix:
+        def __init__(self, connection):
+            object.__setattr__(self, "connection", connection)
+
+        def __getattr__(self, name):
+            return getattr(self.connection, name)
+
+        def __setattr__(self, name, value):
+            setattr(self.connection, name, value)
+
+        def commit(self):
+            delayed(self.connection)
+
+    guarded_commit = hasattr(server, "commit_prediction")
+    if guarded_commit:
+        monkeypatch.setattr(server, "commit_prediction", delayed)
+
+    def connect():
+        connection = pg("cdke_app")
+        return connection if guarded_commit else ConnectionBeforeFix(connection)
+
+    monkeypatch.setattr(server, "run_flow", lambda *_args, enrich, **_kwargs: {
+        "outcome": "abstained",
+        "gap_id": enrich(question="fixture", corpus_version="v0")["gap_id"],
+        "answer": None, "citations": [], "corpus_version": "v0", "model": MODEL_ALIASES[0],
+    })
+    predict = compose_predict(
+        connect, None, SimpleNamespace(catalog={}), SimpleNamespace(generate=None), None, "", 0.5,
+    )
+    data = {"question": "fixture", "corpus_version": "v0", "model": MODEL_ALIASES[0]}
+    with TestClient(create_app(predict, request_timeout_s=0.75)) as client:
+        try:
+            response = client.post("/predict", json=data, headers={"X-Request-ID": "expired-at-commit"})
+            assert entered.is_set() and response.status_code == 503
+            assert response.json()["error"]["type"] == "infrastructure"
+            assert response.headers["X-Request-ID"] == "expired-at-commit"
+        finally:
+            release.set()
+            assert finished.wait(3)
+    assert results == ["expired"]
+    with pg() as conn:
+        assert conn.execute("SELECT count(*) FROM knowledge_gaps").fetchone() == (0,)
+        assert conn.execute("SELECT count(*) FROM request_events").fetchone() == (0,)
