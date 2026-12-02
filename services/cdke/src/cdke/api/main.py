@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from threading import Lock
+from time import monotonic
 from typing import Literal
 from uuid import uuid4
 
@@ -18,6 +19,7 @@ from cdke.orchestration.flow import BackendUnavailable
 from cdke.retrieval.budget import PromptBudgetExceeded
 from cdke.retrieval.citations import CitationError
 from cdke.retrieval.hybrid import RetrievalUnavailable
+from cdke.telemetry import RequestDurations, STATUS_OUTCOMES, elapsed_since, event
 
 
 class PredictRequest(BaseModel):
@@ -90,6 +92,7 @@ def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight
         raise ValueError("Invalid API admission capacity")
     app = FastAPI(title="UNLu CDKE API", version="1.0.0", docs_url=None, redoc_url=None)
     lock = Lock()
+    durations = RequestDurations()
     metrics = {key: 0 for key in ("requests", "inflight", "abstentions", "answered",
                                  "unavailable", "admission_rejected", "generation_rejected")}
 
@@ -98,12 +101,27 @@ def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight
         received = request.headers.get("X-Request-ID")
         valid = received is None or re.fullmatch(r"[A-Za-z0-9._-]{1,128}", received)
         request.state.request_id = received if valid and received else uuid4().hex
-        if valid:
-            response = await call_next(request)
-        else:
-            response = error_response(request.state.request_id, 400, "invalid_request_id", "validation")
-        response.headers["X-Request-ID"] = request.state.request_id
-        return response
+        is_prediction = request.method == "POST" and request.url.path == "/predict"
+        started = monotonic()
+        status = 500
+        if is_prediction:
+            event("cdke_request", request.state.request_id)
+        try:
+            if valid:
+                response = await call_next(request)
+            else:
+                response = error_response(request.state.request_id, 400, "invalid_request_id", "validation")
+            status = response.status_code
+            response.headers["X-Request-ID"] = request.state.request_id
+            return response
+        finally:
+            if is_prediction:
+                seconds = elapsed_since(started)
+                outcome = getattr(request.state, "outcome", STATUS_OUTCOMES.get(status, "internal"))
+                with lock:
+                    durations.observe(outcome, seconds)
+                event("cdke_response", request.state.request_id, outcome=outcome,
+                      status=status, duration_seconds=seconds)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, _error: RequestValidationError):
@@ -119,11 +137,12 @@ def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight
     def scrape():
         with lock:
             observed = metrics.copy()
-        lines = []
+            lines = list(durations.metrics())
         for kind, value in observed.items():
             suffix = "" if kind == "inflight" else "_total"
             name = f"cdke_api_{kind}{suffix}"
             lines.extend((f"# TYPE {name} {'gauge' if kind == 'inflight' else 'counter'}", f"{name} {value}"))
+        lines.extend(('# TYPE cdke_api_backend_ready gauge', f'cdke_api_backend_ready {int(ready())}'))
         if open_gap_count is not None:
             try:
                 count, available = open_gap_count(), 1
@@ -145,6 +164,7 @@ def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight
             metrics["inflight"] += 1
         try:
             result = await run_in_threadpool(predict, **body.model_dump(), request_id=request_id)
+            request.state.outcome = result["outcome"]
             with lock:
                 metrics["answered" if result["outcome"] == "answered" else "abstentions"] += 1
             return result

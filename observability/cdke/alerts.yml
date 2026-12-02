@@ -1,0 +1,27 @@
+groups:
+  - name: cdke
+    rules:
+      - alert: CDKEGatewayUnavailable
+        expr: absent(up{job="cdke_gateway"}) or up{job="cdke_gateway"} == 0 or cdke_gateway_runtime_available{job="cdke_gateway"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: Protected generation is unavailable
+      - alert: CDKEHighAbstention
+        expr: |
+          sum(increase(cdke_api_abstentions_total{job="cdke_api"}[2m])) /
+          clamp_min(sum(increase(cdke_api_abstentions_total{job="cdke_api"}[2m])) + sum(increase(cdke_api_answered_total{job="cdke_api"}[2m])), 1) > 0.5
+          and (sum(increase(cdke_api_abstentions_total{job="cdke_api"}[2m])) + sum(increase(cdke_api_answered_total{job="cdke_api"}[2m]))) >= 5
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: More than half of completed CDKE requests abstain
+      - alert: CDKEOpenKnowledgeGaps
+        expr: max(cdke_open_gaps{job="cdke_api"}) > 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: CDKE has an open knowledge gap

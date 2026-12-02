@@ -1,8 +1,11 @@
 """The bounded retrieval, enrichment and generation use case."""
 from __future__ import annotations
 
+from time import monotonic
+
 from cdke.retrieval.citations import verify_citations
 from cdke.retrieval.sufficiency import allowed_versions, decide_sufficiency
+from cdke.telemetry import elapsed_since, event
 
 
 class BackendUnavailable(RuntimeError):
@@ -12,10 +15,18 @@ class BackendUnavailable(RuntimeError):
 def run_flow(question, *, corpus_version, model, request_id, retriever, threshold,
              enrich, index_delta, generate, budget, instructions, allow_enrichment=True):
     def retrieve(delta=None):
-        rows = retriever.search(question, corpus_version=corpus_version, delta_version=delta)
-        decision = decide_sufficiency(question, rows, corpus_version=corpus_version,
-                                      threshold=threshold, delta_version=delta)
-        return rows, decision
+        phase = "reevaluation" if delta else "base"
+        started = monotonic()
+        outcome = "failed"
+        try:
+            rows = retriever.search(question, corpus_version=corpus_version, delta_version=delta)
+            decision = decide_sufficiency(question, rows, corpus_version=corpus_version,
+                                          threshold=threshold, delta_version=delta)
+            outcome = decision["status"]
+            return rows, decision
+        finally:
+            event("cdke_retrieval", request_id, phase=phase, outcome=outcome,
+                  duration_seconds=elapsed_since(started))
 
     result = dict(request_id=request_id, outcome="abstained", answer=None, citations=[],
                   gap_id=None, corpus_version=corpus_version, model=model, degraded=False)
@@ -43,7 +54,13 @@ def run_flow(question, *, corpus_version, model, request_id, retriever, threshol
 
     evidence = next(row for row in rows if row["id"] == decision["record_id"])
     prepared = budget.prepare(instructions, question, evidence)
-    answer, generation = generate(model=model, messages=prepared.messages, request_id=request_id)
+    started = monotonic()
+    outcome = "failed"
+    try:
+        answer, generation = generate(model=model, messages=prepared.messages, request_id=request_id)
+        outcome = "completed"
+    finally:
+        event("cdke_gateway", request_id, outcome=outcome, duration_seconds=elapsed_since(started))
     citation = {**prepared.citation, "quote": evidence["content"]}
     verify_citations(answer, [citation], [evidence], corpus_version=evidence["corpus_version"])
     result.update(outcome="answered", answer=answer, citations=[citation], generation=generation)

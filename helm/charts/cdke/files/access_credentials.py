@@ -9,10 +9,17 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 METADATA = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token"
 SECRET_MANAGER = "https://secretmanager.googleapis.com/v1"
 SECRET_FILES = {
-    "cdke-inference-access-id": "access-id",
-    "cdke-inference-access-secret": "access-secret",
-    "cdke-gateway-bearer": "bearer",
+    "inference": {
+        "cdke-inference-access-id": "access-id",
+        "cdke-inference-access-secret": "access-secret",
+        "cdke-gateway-bearer": "bearer",
+    },
+    "monitoring": {
+        "cdke-monitor-access-id": "access-id",
+        "cdke-monitor-access-secret": "access-secret",
+    },
 }
+DIRECTORIES = {"inference": "/run/generation", "monitoring": "/run/monitoring"}
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -25,14 +32,14 @@ def fetch_json(opener, url, headers):
         return json.loads(response.read(16384))
 
 
-def load_credentials(project, directory):
+def load_credentials(project, directory, profile="inference"):
     if not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]", project):
         raise ValueError("Invalid project")
     opener = build_opener(ProxyHandler({}), NoRedirect())
     token = fetch_json(opener, METADATA, {"Metadata-Flavor": "Google"})["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
     values = {}
-    for secret, filename in SECRET_FILES.items():
+    for secret, filename in SECRET_FILES[profile].items():
         url = f"{SECRET_MANAGER}/projects/{project}/secrets/{secret}/versions/latest:access"
         data = fetch_json(opener, url, headers)["payload"]["data"]
         value = base64.b64decode(data, validate=True).strip()
@@ -48,6 +55,7 @@ def load_credentials(project, directory):
 
 if __name__ == "__main__":
     try:
-        load_credentials(os.environ["CDKE_GCP_PROJECT"], Path("/run/generation"))
+        profile = os.environ.get("CDKE_CREDENTIAL_PROFILE", "inference")
+        load_credentials(os.environ["CDKE_GCP_PROJECT"], Path(DIRECTORIES[profile]), profile)
     except (OSError, ValueError, KeyError, TypeError):
-        raise SystemExit("Gateway credentials unavailable") from None
+        raise SystemExit("CDKE credentials unavailable") from None

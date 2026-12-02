@@ -182,3 +182,15 @@
 - Katherine approved replay of the sealed CKAN source for DEI-64 AC-03 and continuation of the train. The pinned development fixture and the source manifest and record were verified. The separately observed live CKAN failures remain in the rollout receipt.
 - The GKE in-pod FastAPI integration returned HTTP 200 in 11.781 seconds using the live E5, PostgreSQL and on-premises Qwen. Instrumentation and database read-back verified one lookup, one embedded delta, one reevaluation, a resolved gap and a verified citation. Base index counts and the final seal were preserved.
 - DEI-64 reached the member evidence gate with four covered ACs. Retained Jira status and opened DEI-12 execution under the existing approved train. [DEI-64 replay receipt](evidence/DEI-64/rollout.md#approved-sealed-snapshot-enrichment-replay).
+
+## 2026-12-01 | Implement DEI-12 request telemetry and private monitoring configuration
+
+- The focused DEI-12 automated checks failed on absent correlated events, duration and backend metrics. The same assertions passed against the implementation. The complete CDKE suite passed 30 tests. The offline image contract smoke passed.
+- Prepared fixed-outcome duration metrics, sanitized structured request events, scoped Alloy collection, Loki storage, Grafana correlation, and three Prometheus alerts for the existing GKE. Promtool checked the configuration and all three rules, Alloy validated its configuration, and the scoped Helm templates rendered. Runtime scrape, alert and dashboard evidence is still being collected.
+
+## 2026-12-01 | Verify DEI-12 observability in GKE
+
+- Deployed the revised API through the existing GitHub OIDC workflow. Prometheus scraped both the API and protected gateway and reported healthy runtime and backend states.
+- All three alert rules fired and recovered with the planned controls: dedicated tunnel interruption, ten development abstentions and one transient test gap. The connector was restored and the fixture removed.
+- Alloy and Loki delivered the authorized JSON event stream. Grafana returned four ordered events and 3.490879 seconds for the same cited development request and an associated Prometheus series for the answered outcome. Request ID was absent from the Loki index.
+- DEI-12 passed all four criteria. Preserved Jira states and admitted DEI-67. [Runtime receipt](evidence/DEI-12/observability.md).

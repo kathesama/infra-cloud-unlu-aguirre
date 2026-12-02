@@ -81,3 +81,31 @@ The model loads offline on CPU after validating six artifact hashes. The interna
 Render one index Job per version with a distinct run ID and an ephemeral Secret containing only that version's exact gzip JSONL projection. Build the gzip from a DEI-7 projection in private storage. Mount the database credential from the existing secret, run the version through the internal E5 service and verify the job receipt against the public manifest. Check the PostgreSQL vector and lexical row counts separately. A mismatch rolls back the version transaction. Remove the temporary Job and payload Secret after recording results while retaining PostgreSQL and both verified projections. Start with the sizing values in the chart and record actual warm query latency and service and container memory using only the sealed development split.
 
 The DEI-66 GKE sizing rollout verified an E5 request of 500m CPU and 1,280 MiB of memory with limits of two CPUs and 2 GiB. Keep the workload internal and reuse the validated sizing until new measurements justify a change. The [DEI-66 evidence](../sdd/changes/DEI-6/evidence/DEI-66/e5-gke.md) records both sample conditions and effective limits.
+
+## CDKE observability in the authorized GKE cluster
+
+Run bash observability/cdke/deploy.sh with the verified kube context and
+approved GCP project ID. The script uses the existing cdke namespace and
+deploys the private stack in observability. It uses ClusterIP services and
+ephemeral storage. The Loki and Alloy configuration follows the coursework
+baseline with CDKE-specific data, resources and log scope.
+
+The Prometheus workload mounts credential files for the monitoring identity
+through Workload Identity. Restart only its Deployment after rotating the
+monitoring pair to load the current versions. Verify the cdke_gateway job
+and the runtime availability series through the Prometheus target and query
+APIs. DNS discovery scrapes each ready API replica on its headless metrics
+service. The API's inflight metric has one series per target.
+
+The CDKE observability dashboard accepts a development request ID and shows
+its ordered Loki events and duration. The duration panel links to Prometheus
+latency for the event outcome in the same dashboard time range. The
+dashboard has no request ID label in Prometheus and Alloy only forwards the
+structured CDKE event stream from the API container. Access Grafana through
+an authorized local port-forward and use the chart-generated credentials
+from the protected namespace.
+
+Prometheus evaluates three rules every 15 seconds. Gateway scrape or runtime
+unavailability, a two-minute abstention rate above 50 percent with at least
+five completed outcomes, or any open gap must persist 30 seconds to fire.
+Review firing and recovery against the controlled development receipt.

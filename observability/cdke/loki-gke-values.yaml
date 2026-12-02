@@ -1,0 +1,20 @@
+# Apply after the course Loki baseline using the same chart version.
+singleBinary:
+  persistence:
+    enabled: false
+  extraVolumeMounts:
+    - name: loki-ephemeral-data
+      mountPath: /var/loki
+  extraVolumes:
+    - name: loki-ephemeral-data
+      emptyDir:
+        sizeLimit: 1Gi
+sidecar:
+  rules:
+    enabled: false
+loki:
+  limits_config:
+    retention_period: 24h
+  compactor:
+    retention_enabled: true
+    delete_request_store: filesystem

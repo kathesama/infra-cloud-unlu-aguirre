@@ -1,0 +1,44 @@
+// Scoped counterpart to observability/alloy-logs.alloy.
+discovery.kubernetes "cdke" {
+  role = "pod"
+  namespaces {
+    names = ["cdke"]
+  }
+}
+
+discovery.relabel "cdke_api" {
+  targets = discovery.kubernetes.cdke.targets
+  rule {
+    action = "keep"
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name", "__meta_kubernetes_pod_container_name"]
+    regex = "cdke-api;api"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+    target_label = "app"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label = "namespace"
+  }
+}
+
+loki.source.kubernetes "cdke_api" {
+  targets = discovery.relabel.cdke_api.output
+  forward_to = [loki.process.cdke_events.receiver]
+}
+
+loki.process "cdke_events" {
+  forward_to = [loki.write.local.receiver]
+  stage.match {
+    selector = "{app=\"cdke-api\"} !~ \"^[{].*\\\"event\\\":\\\"cdke_(request|retrieval|gateway|response)\\\"\""
+    action = "drop"
+    drop_counter_reason = "non_cdke_event"
+  }
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki-gateway/loki/api/v1/push"
+  }
+}
