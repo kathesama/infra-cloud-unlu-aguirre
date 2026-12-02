@@ -176,3 +176,9 @@
 - DEI-64 AC-01 and AC-04 retain their verified rollout, tunnel interruption and recovery receipts. DEI-64 AC-02 now has live rotation evidence for both scoped Access identities, with old-token HTTP 403, new-token HTTP 200, and verified new versions mounted by GKE. Revoked the two old Access tokens and disabled the four prior Secret Manager versions.
 - Four concurrent cited development requests succeeded over the real hybrid path in up to 5.075 seconds. The maximum leaves 54.925 seconds of observed margin. The pinned Bruno replay remains 9/11 and the receipt explains the two independent outcomes.
 - DEI-64 AC-03 remains blocked for its third receipt. The indexed and abstention cases passed. All 16 answerable development source lookups from GKE and bounded retries yielded no usable CKAN record for the live enrichment case. DEI-12 is next when that case is verified. The frozen PLAN and SPECs, final split and Jira states were preserved. See the [DEI-64 receipt](evidence/DEI-64/rollout.md#rotation-accepted-queue-and-remaining-ckan-gate).
+
+## 2026-12-01 | Verify DEI-64 enrichment under the approved snapshot exception
+
+- Katherine approved replay of the sealed CKAN source for DEI-64 AC-03 and continuation of the train. The pinned development fixture and the source manifest and record were verified. The separately observed live CKAN failures remain in the rollout receipt.
+- The GKE in-pod FastAPI integration returned HTTP 200 in 11.781 seconds using the live E5, PostgreSQL and on-premises Qwen. Instrumentation and database read-back verified one lookup, one embedded delta, one reevaluation, a resolved gap and a verified citation. Base index counts and the final seal were preserved.
+- DEI-64 reached the member evidence gate with four covered ACs. Retained Jira status and opened DEI-12 execution under the existing approved train. [DEI-64 replay receipt](evidence/DEI-64/rollout.md#approved-sealed-snapshot-enrichment-replay).

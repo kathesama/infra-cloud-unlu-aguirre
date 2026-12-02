@@ -1,6 +1,6 @@
 # DEI-6 planning status
 
-Phase: DEI-64 is blocked at AC-03. The real deployment, protected generation path, rotation, queue margin and controlled recovery are verified. The remaining case requires a usable live CKAN record.
+Phase: DEI-64 passed its evidence gate using the approved sealed-snapshot exception for AC-03. DEI-12 observability is the active train member.
 
 ## Train snapshot
 
@@ -14,8 +14,8 @@ Phase: DEI-64 is blocked at AC-03. The real deployment, protected generation pat
 | 6 | [DEI-8](../DEI-8/SPEC.md) | To Do | 3 ACs covered by live retrieval, replayed development calibration and dual-tokenizer context checks | Consolidated train QA and CR |
 | 7 | [DEI-6](../DEI-6/SPEC.md) | To Do | 4 ACs covered through versioned contract, orchestration and transactional outage checks | Consolidated train QA and CR |
 | 8 | [DEI-69](../DEI-69/SPEC.md) | To Do | Candidate hosted CI, publication review, and k3s rollout/rollback verified | Consolidated review and default-branch dispatch after merge |
-| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | AC-01, AC-02 and AC-04 covered. AC-03 has the indexed and abstention receipts. The live enrichment case remains unverified after bounded CKAN retries. | Complete AC-03 before admitting DEI-12 |
-| 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | 4 ACs, Not Covered | Complete DEI-64 and admit this member in train order |
+| 9 | [DEI-64](../DEI-64/SPEC.md) | To Do | All four ACs covered. AC-03 includes a cited answer, abstention and the separately approved GKE enrichment replay with the sealed CKAN snapshot. Live CKAN remains an observed limitation. | Consolidated train QA and CR |
+| 10 | [DEI-12](../DEI-12/SPEC.md) | To Do | 4 ACs, Not Covered | Implement and verify DEI-12 under its approved contract |
 | 11 | [DEI-67](../DEI-67/SPEC.md) | To Do | 2 ACs, Not Covered | Complete DEI-12 and admit this member in train order |
 | 12 | [DEI-14](../DEI-14/SPEC.md) | To Do | 2 ACs, Not Covered | Complete DEI-67 and admit this member in train order |
 | 13 | [DEI-9](../DEI-9/SPEC.md) | To Do | 5 ACs, Not Covered | Complete DEI-14 and admit this member in train order |
@@ -87,4 +87,4 @@ The [DEI-8 development receipt](evidence/DEI-8/retrieval-development.md) records
 
 ## DEI-64 integration and remaining gate
 
-[Rollout observations](evidence/DEI-64/rollout.md) record the OIDC deployment, protected GKE-to-RTX 5090 path, rejection of both retired Access credentials, a 54.925-second observed queue margin, and controlled tunnel and Helm recovery. The application remains internal. The two verified RAG cases remain usable evidence. Live CKAN returned no eligible result across the 16 answerable development records and bounded retries. The enrichment receipt remains required before DEI-12.
+[Rollout observations](evidence/DEI-64/rollout.md) record the OIDC deployment, protected GKE-to-RTX 5090 path, rejection of both retired Access credentials, a 54.925-second observed queue margin, and controlled tunnel and Helm recovery. The application remains internal. Live CKAN returned no usable result across the 16 answerable development records and bounded retries. The approved sealed-snapshot replay exercised the deployed code with live PostgreSQL, E5 and generation. It resolved the gap, updated one delta embedding, ran one reevaluation and returned a verified citation. All three RAG receipts are available.
