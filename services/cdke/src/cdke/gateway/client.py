@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 import re
 from threading import Lock
 from time import monotonic
 from urllib.parse import urlsplit
 
+from anyio import from_thread
 import httpx
 
 from cdke.request_deadline import time_left
@@ -51,6 +53,20 @@ class GatewayClient:
         self.failures, self.epoch = 0, 0
         self.open_until = None
         self.probe = False
+        self.client = None
+        self.active_model = None
+
+    @asynccontextmanager
+    async def lifespan(self, _app):
+        self.model_lock = asyncio.Lock()
+        async with httpx.AsyncClient(base_url=self.url, transport=self.transport,
+                                     timeout=self.timeout_s, trust_env=False) as client:
+            self.client = client
+            try:
+                yield
+            finally:
+                self.client = None
+                self.active_model = None
 
     def _admit(self):
         with self.lock:
@@ -82,19 +98,22 @@ class GatewayClient:
     async def _request(self, model, messages, request_id):
         expected = self.models[model]
         headers = {**self.headers, "X-Request-ID": request_id}
-        timeout = time_left(self.timeout_s)
-        async with asyncio.timeout(timeout):
-            async with httpx.AsyncClient(base_url=self.url, transport=self.transport,
-                                         timeout=timeout, trust_env=False) as client:
-                discovered = await client.get("/v1/models", headers=headers)
-                if discovered.status_code != 200:
-                    raise GatewayUnavailable("Generation model discovery failed")
-                active, = discovered.json()["data"]
-                if active["id"] != model or not self._identity(active["cdke"], expected):
-                    raise GatewayUnavailable("Requested model is not the active pinned profile")
-                response = await client.post("/v1/chat/completions", headers=headers, json={
-                    "model": model, "messages": messages, "temperature": 0, "max_tokens": 192, "stream": False,
-                })
+        client = self.client
+        if client is None:
+            raise GatewayUnavailable("Generation transport is not initialized")
+        async with asyncio.timeout(time_left(self.timeout_s)):
+            async with self.model_lock:
+                if self.active_model != model:
+                    discovered = await client.get("/v1/models", headers=headers)
+                    if discovered.status_code != 200:
+                        raise GatewayUnavailable("Generation model discovery failed")
+                    active, = discovered.json()["data"]
+                    if active["id"] != model or not self._identity(active["cdke"], expected):
+                        raise GatewayUnavailable("Requested model is not the active pinned profile")
+                    self.active_model = model
+            response = await client.post("/v1/chat/completions", headers=headers, json={
+                "model": model, "messages": messages, "temperature": 0, "max_tokens": 192, "stream": False,
+            })
         if response.status_code in {400, 429, 502, 504}:
             code = response.json().get("error", {}).get("code")
             if response.status_code == 429 and code in {"queue_full", "runtime_capacity"}:
@@ -125,17 +144,25 @@ class GatewayClient:
             raise InvalidModelOutput("Invalid generation usage")
         return answer, {"request_id": request_id, "model": model, **expected, "usage": usage}
 
-    def generate(self, *, model, messages, request_id):
+    async def _generate(self, model, messages, request_id):
         if model not in self.models:
             raise ValueError("Unknown pinned generation model")
         epoch = self._admit()
         try:
-            result = asyncio.run(self._request(model, messages, request_id))
+            result = await self._request(model, messages, request_id)
         except (GenerationCapacity, GenerationContext, InvalidModelOutput):
             self._finish(epoch, failed=False)
             raise
+        except asyncio.CancelledError:
+            self._finish(epoch, failed=True)
+            raise
         except (GatewayUnavailable, httpx.HTTPError, OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+            if self.active_model == model:
+                self.active_model = None
             self._finish(epoch, failed=True)
             raise GatewayUnavailable("Generation dependency unavailable") from error
         self._finish(epoch, failed=False)
         return result
+
+    def generate(self, *, model, messages, request_id):
+        return from_thread.run(self._generate, model, messages, request_id)
