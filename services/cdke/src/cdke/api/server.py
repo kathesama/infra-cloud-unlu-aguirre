@@ -231,4 +231,5 @@ def build_app():
         connect, embeddings, source, gateway, budget, instructions, policy["similarity_threshold"],
         connect_evaluator=lambda version: connect("cdke_eval_" + version, evaluator_passwords[version]),
     )
-    return create_app(predict, ready=ready, open_gap_count=gap_count, max_inflight=int(env.get("API_MAX_INFLIGHT", "8")))
+    return create_app(predict, ready=ready, open_gap_count=gap_count,
+                      max_inflight=int(env.get("API_MAX_INFLIGHT", "8")), lifespan=gateway.lifespan)

@@ -100,10 +100,10 @@ def error_response(request_id, status, code, kind):
     })
 
 
-def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight=8, request_timeout_s=60.0):
+def create_app(predict, *, ready=lambda: True, open_gap_count=None, max_inflight=8, request_timeout_s=60.0, lifespan=None):
     if max_inflight < 1 or not 0 < request_timeout_s <= 60:
         raise ValueError("Invalid API admission capacity")
-    app = FastAPI(title="UNLu CDKE API", version="1.0.0", docs_url=None, redoc_url=None)
+    app = FastAPI(title="UNLu CDKE API", version="1.0.0", docs_url=None, redoc_url=None, lifespan=lifespan)
     lock = Lock()
     durations = RequestDurations()
     metrics = {key: 0 for key in ("requests", "inflight", "abstentions", "answered",
